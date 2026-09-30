@@ -1,0 +1,202 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>guard.js harness</title>
+<!--
+  Runnable check for extension/src/guard.js without a real AI site: a mock chat
+  composer plus the real redact.js, content.js and guard.js, then scripted checks.
+  Open this file in Chrome; the result prints on the page and in the console.
+-->
+<style>body{font:13px system-ui;margin:24px}#composer{border:1px solid #ccc;min-height:40px;padding:6px;margin-bottom:8px}</style>
+<textarea id="decoy" style="position:absolute;left:-9999px" aria-hidden="true"></textarea>
+<div id="composer" contenteditable="true"></div>
+<button id="send" aria-label="Send prompt">Send</button>
+<div id="picker" style="width:200px;height:28px;border:1px solid #ccc">To</div>
+<pre id="out">running…</pre>
+<script>window.chrome = { runtime: { onMessage: { addListener() {} },
+  // scan() asks the background for a local-NER pass; there is none in the harness,
+  // so answer 'unavailable' and let it fall back to the regex layer.
+  sendMessage: async () => ({ ok: false, error: 'no extension in harness' }) } };</script>
+<script src="../extension/src/redact.js"></script>
+<script src="../extension/src/content.js"></script>
+<script src="../extension/src/guard.js"></script>
+<script>
+(async () => {
+  const composer = document.getElementById('composer');
+  const send = document.getElementById('send');
+  const sent = [];
+  // The mock site: sends on button click or Enter, like a chat UI.
+  send.addEventListener('click', () => sent.push(composer.innerText));
+  composer.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sent.push(composer.innerText); }
+  });
+
+  const dialog = () => [...document.body.children].find((n) => n.shadowRoot)?.shadowRoot;
+  const press = (caption) => [...dialog().querySelectorAll('button')].find((b) => b.textContent === caption).click();
+  // The close affordance is the header X now (icon only), not a "Cancel" caption.
+  const dismiss = () => dialog().querySelector('[aria-label="Close without sending"]').click();
+  const type = (t) => { composer.innerText = t; };
+  const results = [];
+  const check = (name, ok) => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  const PII = 'my pan is ABCDE1234F, mail a@b.com';
+  const SAFE = 'my pan is [SYNTHETIC_PAN], mail EMAIL_1';
+
+  try {
+    check('the composer is resolved past a hidden decoy earlier in the DOM',
+      document.querySelector('textarea, div[contenteditable="true"]') === document.getElementById('decoy'));
+
+    type('hello there'); send.click();
+    check('clean prompt goes straight out', sent.at(-1) === 'hello there' && !dialog());
+
+    let n = sent.length;
+    type(PII); send.click();
+    check('PII prompt is held', sent.length === n && !!dialog() && self.promptGuardOpen === true);
+    check('dialog names what it found', /PAN/.test(dialog().textContent) && /EMAIL/.test(dialog().textContent));
+    check("agent's scan() can't see the dialog's buttons",
+      !(await scan()).elements.some((e) => /Send Anyway|Replace|Close without/i.test(e.label || '')));
+
+    press('Replace with Safe Data');
+    check('replace rewrites the composer and sends nothing',
+      composer.innerText === SAFE && sent.length === n && !dialog() && !self.promptGuardOpen);
+    send.click();
+    check('the placeholder version then goes out', sent.at(-1) === SAFE);
+
+    type(PII);
+    composer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter is held too', !!dialog());
+    n = sent.length;
+    press('Send Anyway');
+    check('send anyway sends the original, once', sent.length === n + 1 && sent.at(-1) === PII && !dialog());
+
+    type(PII); send.click();
+    // The decoy is empty: if findInput had picked it (document order, as the old
+    // querySelector did) there would be no findings and no dialog at all.
+    check('a hidden decoy does not swallow the check (ChatGPT mobile-composer bug)',
+      !!dialog() && document.getElementById('decoy').value === '');
+    check('values are masked, never printed in full',
+      !dialog().textContent.includes('ABCDE1234F') && /AB•+4F/.test(dialog().textContent));
+    check('the three category cards are all present, with counts',
+      /Personal Information/.test(dialog().textContent)
+      && /Credentials & Secrets/.test(dialog().textContent)
+      && /Business Data/.test(dialog().textContent));
+    press('Send Anyway');
+
+    // Business findings are reported but must not be swapped out of the prompt.
+    const CODE = 'review config.yaml please';
+    n = sent.length;
+    type(CODE); send.click();
+    check('a business-only finding is held and flagged, not replaceable',
+      !!dialog() && /Internal File/.test(dialog().textContent)
+      && /flagged only/.test(dialog().textContent)
+      && ![...dialog().querySelectorAll('button')].some((b) => /Replace with Safe Data/.test(b.textContent)));
+    press('Send Anyway');
+    check('and it goes out exactly as written', sent.at(-1) === CODE);
+
+    type(PII); send.click();
+    dialog().querySelector('[role=alertdialog]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    check('Escape cancels: nothing sent, text kept', !dialog() && composer.innerText === PII && sent.length === n + 1);
+
+    await scan(); // assigns the send button its el_N id, as a real agent step would
+    const id = send.getAttribute('data-agent-id');
+    const held = await execute({ type: 'click', target_id: id });
+    check('agent click on a PII send reports held_by_prompt_guard', held.error === 'held_by_prompt_guard');
+    dismiss();
+    type('hello again');
+    const ok = await execute({ type: 'click', target_id: id });
+    check('agent click on a clean send is ok', ok.ok === true && sent.at(-1) === 'hello again');
+    // A div "field" that only swaps in a real <input> on mousedown — flight city /
+    // date pickers. A bare el.click() never opens it, so `type` used to die on
+    // not_a_text_field and the planner retried until the loop-breaker aborted the run.
+    const picker = document.getElementById('picker');
+    let openedOn = null;
+    picker.addEventListener('mousedown', () => { // the site listens here, not on click
+      openedOn = 'mousedown';
+      const i = document.createElement('input');
+      picker.textContent = '';
+      picker.appendChild(i);
+      i.focus();
+    });
+    picker.addEventListener('click', () => { openedOn = openedOn || 'click'; });
+    elementMap.set('el_picker', picker);
+    const typed = await execute({ type: 'type', target_id: 'el_picker', value: 'Mumbai' });
+    check('type activates a mousedown-only picker and fills the input it opens',
+      typed.ok === true && openedOn === 'mousedown'
+      && picker.querySelector('input')?.value === 'Mumbai');
+  } catch (e) {
+    check(`threw: ${e.message}`, false);
+  }
+
+  // Its own group: a failure above must not hide the NER result (and vice versa).
+  try {
+    // --- local NER wiring: scan() -> background -> offscreen. Stub the round trip and
+    // check that a model-only finding (a person's name, which no regex catches) reaches
+    // BOTH the screenshot rects and the element label that goes to the server.
+    const realIsVisible = isVisible;
+    isVisible = () => true; // a hidden/background tab reports a zero-size viewport
+    const stage = document.createElement('div');
+    stage.innerHTML = '<p>Kunal Gupta</p><button id="nerBtn">Kunal Gupta</button>';
+    document.body.appendChild(stage);
+    chrome.runtime.sendMessage = async ({ texts }) => ({
+      ok: true,
+      entities: (texts || []).map((t) => {
+        const i = t.indexOf('Kunal Gupta');
+        return i < 0 ? [] : [{ entity_group: 'PERSON', score: 0.99, start: i, end: i + 11 }];
+      }),
+    });
+    const scanned = await scan();
+    check('local NER ran and its status is reported to the popup log',
+      scanned.ner === 'ok' && scanned.nerTexts > 0);
+    check('a name only the model can find becomes a screenshot redaction rect',
+      scanned.redactRects.some((r) => r.kind === 'NAME'));
+    const btnItem = scanned.elements.find(
+      (e) => e.id === document.getElementById('nerBtn').getAttribute('data-agent-id'));
+    check('and is tokenized out of the element label sent to the server',
+      !!btnItem && /NAME_\d/.test(btnItem.label) && !/Kunal/.test(btnItem.label));
+
+    chrome.runtime.sendMessage = async () => ({ ok: false, error: 'model down' });
+    const degraded = await scan();
+    check('a dead model degrades to regex instead of breaking the scan',
+      /unavailable/.test(degraded.ner) && degraded.elements.length > 0);
+    isVisible = realIsVisible;
+  } catch (e) {
+    check(`threw: ${e.message}`, false);
+  }
+
+  /*
+   * chatgpt.com's real composer, captured signed-in on 2026-09-12. The trap is the
+   * ORDER: a hidden <textarea> sits before the live contenteditable, so anything that
+   * takes "the first match" reads an empty box, finds no PII, and lets the send
+   * through in silence. This fixture exists so that can never pass again.
+   */
+  try {
+    const fixture = document.createElement('div');
+    fixture.innerHTML = `
+      <textarea aria-label="Chat with ChatGPT" style="position:absolute;left:-9999px"></textarea>
+      <div id="prompt-textarea" contenteditable="true" aria-label="Chat with ChatGPT"
+           style="min-height:30px;border:1px solid #ccc"></div>
+      <button id="composer-submit-button" data-testid="send-button" aria-label="Send prompt">Send</button>`;
+    document.body.appendChild(fixture);
+    const live = fixture.querySelector('#prompt-textarea');
+    live.innerText = 'my pan is ABCDE1234F';
+    const submit = fixture.querySelector('#composer-submit-button');
+
+    check('the real ChatGPT send button matches our selector',
+      !!submit.closest(__guard.site.send));
+    check('findInput picks the live composer, not the hidden textarea before it',
+      __guard.findInput(submit) === live);
+    // Resolution + detection together, the way a click on that button would run it.
+    // (__guard.inspect() takes no button, so on this page — which has a second live
+    // composer of its own — it answers about the harness's, not the fixture's.)
+    check('and the PII in it is actually detected',
+      inspectPrompt(__guard.findInput(submit).innerText).hits.some((h) => h.type === 'PAN'));
+
+    fixture.remove();
+  } catch (e) {
+    check(`ChatGPT fixture threw: ${e.message}`, false);
+  }
+
+  const failed = results.filter((r) => r.startsWith('FAIL')).length;
+  const summary = `${results.length - failed}/${results.length} passed`;
+  document.getElementById('out').textContent = `${summary}\n\n${results.join('\n')}`;
+  console.log(`[guard harness] ${summary}\n${results.join('\n')}`);
+})();
+</script>

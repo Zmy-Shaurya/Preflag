@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PREFLAG — Privacy Firewall for Browser Agents</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body { width: 392px; font-size: 13px; line-height: 1.5; background: var(--bg); }
+
+    /* header: a faint glow that follows state instead of a boxed pill */
+    .ph { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; }
+    .ph::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(120% 90% at 100% 0%, var(--glow, transparent), transparent 60%);
+    }
+    .ph .sp { flex: 1; }
+    body[data-state="running"] { --glow: var(--mint-t); }
+    body[data-state="done"] { --glow: var(--mint-t); }
+    body[data-state="error"] { --glow: var(--rose-t); }
+    .status { position: relative; display: inline-flex; align-items: center; gap: 7px; font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .status[data-tone="ok"] { color: var(--mint); }
+    .status[data-tone="warn"] { color: var(--amber); }
+    .status[data-tone="bad"] { color: var(--rose); }
+
+    /* hero: the site and the ask */
+    .hero { padding: 2px 16px 14px; }
+    .site { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .fav { width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center; overflow: hidden; background: var(--favicon-fallback); font: 700 13px var(--sans); color: var(--hi); }
+    .fav img { width: 18px; height: 18px; }
+    .site-text { min-width: 0; }
+    .site .n { font-size: 16px; font-weight: 600; color: var(--hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .site .s { font: 10.5px var(--mono); color: var(--faint); }
+    .site .s.bad { color: var(--rose); }
+    .ask { margin-top: 12px; background: var(--sunk); border-radius: var(--r-lg); padding: 11px 13px 9px; box-shadow: inset 0 0 0 1px var(--rule); transition: box-shadow .12s; }
+    .ask:focus-within { box-shadow: inset 0 0 0 1px var(--mint), 0 0 0 3px var(--mint-t); }
+    .ask textarea { background: transparent; box-shadow: none; padding: 0; font-size: 14.5px; line-height: 1.45; min-height: 44px; max-height: 160px; resize: none; overflow-y: auto; }
+    .ask textarea:focus { box-shadow: none; }
+    .ask .f { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 11px; color: var(--faint); }
+    .ask .f .sp { flex: 1; }
+    .ask .f svg { width: 13px; height: 13px; }
+    #ask-note.live { color: var(--mint); }
+    #ask-note.err { color: var(--amber); }
+
+    /* voice: a small mic in the ask footer; mint and pulsing while it listens */
+    .mic { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--faint); cursor: pointer; position: relative; }
+    .mic:hover { color: var(--hi); background: var(--row); }
+    .mic:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; }
+    .mic svg { width: 14px; height: 14px; }
+    .mic[aria-pressed="true"] { color: var(--mint); background: var(--mint-t); }
+    .mic[aria-pressed="true"]::after { content: ""; position: absolute; inset: -3px; border-radius: 8px; box-shadow: 0 0 0 1px var(--mint-g); animation: breathe 1.2s ease-in-out infinite;
+      transform: scale(calc(1 + var(--lvl, 0) * .45)); transition: transform 60ms linear; } /* --lvl: live mic level, set by popup.js */
+    .mic.busy svg { opacity: .35; }
+    .mic.busy::before { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--mint); border-right-color: transparent; animation: spin .8s linear infinite; }
+    .ask.listening { box-shadow: inset 0 0 0 1px var(--mint-l), 0 0 0 3px var(--mint-t); }
+    .ask textarea.interim { color: var(--muted); }
+
+    /* grouped rows, one surface — like a system settings list */
+    .group { margin: 0 16px; background: var(--panel); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+    .gr {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
+      background: transparent; border: 0; text-align: left; cursor: pointer;
+    }
+    .gr:hover { background: var(--row); }
+    .gr:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+    .group > * + * { box-shadow: inset 0 1px 0 var(--rule); }
+    .gr .ico { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--row); color: var(--muted); flex: none; }
+    .gr .tx { min-width: 0; }
+    .gr .t { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .gr .d { font-size: 11px; color: var(--faint); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gr .v { margin-left: auto; font: 11px var(--mono); color: var(--faint); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .gr .chev { color: var(--dim); transition: transform .15s; }
+    .gr[aria-expanded="true"] .chev { transform: rotate(90deg); }
+    .sub { padding: 4px 12px 12px 48px; }
+    table.kv { width: 100%; border-collapse: collapse; font: 11.5px var(--mono); }
+    .kv td { padding: 5px 0; white-space: nowrap; }
+    .kv tr + tr td { box-shadow: inset 0 1px 0 var(--rule); }
+    .kv .k { color: var(--body); width: 1%; padding-right: 14px; }
+    .kv .v2 { color: var(--faint); letter-spacing: .05em; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    .kv .s { text-align: right; font-size: 10px; color: var(--faint); }
+    .kv .s .dot { margin-right: 5px; vertical-align: 1px; }
+    .note { font: 10.5px var(--mono); color: var(--dim); margin-top: 7px; }
+    .sub-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .linkbtn { font: 500 11px var(--mono); color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+    .linkbtn:hover { color: var(--hi); }
+    .empty-vault { font-size: 12px; color: var(--faint); padding: 2px 0; }
+    .sub textarea { font-size: 12px; min-height: 64px; }
+    .sub input { font-size: 12px; }
+
+    .pb { padding: 14px 16px 16px; display: grid; gap: 8px; }
+    .pf { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--sunk); font: 10.5px var(--mono); color: var(--faint); box-shadow: inset 0 1px 0 var(--rule); }
+    .pf .sp { flex: 1; }
+
+    /* running */
+    .taskline { padding: 2px 16px 12px; font-size: 13px; color: var(--body); }
+    .taskline .c { font: 10.5px var(--mono); color: var(--faint); margin-top: 5px; display: flex; justify-content: space-between; gap: 10px; }
+    .taskline .c b { color: var(--ink); font-weight: 500; }
+    .taskline .host { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stepper { padding: 6px 12px 8px; }
+    .stp { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; position: relative; }
+    .stp .n { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 600 9px var(--mono); color: var(--dim); box-shadow: inset 0 0 0 1px var(--rule2); background: var(--panel); position: relative; z-index: 1; }
+    .stp + .stp::before { content: ""; position: absolute; left: 8.5px; top: -7px; height: 14px; width: 1px; background: var(--rule2); }
+    .stp[data-st="done"] .n { color: var(--on-accent); background: var(--mint); box-shadow: none; }
+    .stp[data-st="active"] .n { color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint), 0 0 10px var(--mint-g); }
+    .stp[data-st="error"] .n { color: var(--rose); box-shadow: inset 0 0 0 1px var(--rose); }
+    .stp .l { font-size: 13.5px; color: var(--faint); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stp[data-st="done"] .l { color: var(--body); }
+    .stp[data-st="active"] .l { color: var(--hi); font-weight: 600; }
+    .stp .l small { font: 10.5px var(--mono); color: var(--faint); font-weight: 400; margin-left: 6px; }
+    .stp .ms { font: 10.5px var(--mono); color: var(--faint); }
+    .stp[data-st="active"] .ms { color: var(--mint); }
+    .shield { margin: 10px 16px 0; border-radius: var(--r-lg); padding: 11px 12px 12px; background: linear-gradient(180deg, var(--mint-t), transparent 140%); box-shadow: inset 0 0 0 1px var(--mint-l); }
+    .shield .h { display: flex; align-items: center; gap: 7px; font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mint); }
+    .shield .h svg { width: 13px; height: 13px; }
+    .shield .h .sp { flex: 1; }
+    .shield .h .r { color: var(--faint); letter-spacing: .02em; text-transform: none; font-weight: 400; font-size: 10.5px; }
+    .trio { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+    .trio > div + div { padding-left: 12px; box-shadow: inset 1px 0 0 var(--rule); }
+    .trio .n { font: 600 20px var(--mono); color: var(--hi); letter-spacing: -.02em; line-height: 1.1; }
+    .trio .k { font-size: 10.5px; color: var(--faint); margin-top: 2px; }
+    .last { display: flex; gap: 10px; padding: 11px 12px; }
+    .last .ico { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--mint-t); color: var(--mint); flex: none; }
+    .last .ico.bad { background: var(--rose-t); color: var(--rose); }
+    .last .ico svg { width: 13px; height: 13px; }
+    .last .t { font-size: 13px; color: var(--ink); line-height: 1.55; margin-top: 2px; word-break: break-word; }
+    .last .t code { font: 11.5px var(--mono); color: var(--faint); }
+    .last .d { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .term { margin: 10px 16px 0; background: var(--sunk); border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+    .term .th { display: flex; align-items: center; gap: 6px; padding: 8px 11px; font: 600 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); box-shadow: inset 0 -1px 0 var(--rule); }
+    .term .th .sp { flex: 1; }
+    .term .th .r { letter-spacing: .02em; text-transform: none; font-weight: 400; font-size: 10.5px; }
+    #log { padding: 7px 11px 9px; font: 10.5px/1.8 var(--mono); color: var(--faint); max-height: 118px; overflow-y: auto; }
+    #log .ln { display: grid; grid-template-columns: 58px 54px 1fr; }
+    #log .t0 { color: var(--dim); }
+    #log .msg { word-break: break-word; }
+    #log .ok { color: var(--mint); }
+    #log .err { color: var(--rose); }
+    #log .empty { color: var(--dim); }
+
+    /* end state */
+    .end { margin: 0 16px; border-radius: var(--r-lg); padding: 14px; background: radial-gradient(120% 120% at 0% 0%, var(--mint-t), transparent 60%), var(--panel); box-shadow: inset 0 0 0 1px var(--mint-l); }
+    .end.bad { background: radial-gradient(120% 120% at 0% 0%, var(--rose-t), transparent 60%), var(--panel); box-shadow: inset 0 0 0 1px var(--rose-l); }
+    .end h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; color: var(--mint); font-weight: 650; }
+    .end.bad h3 { color: var(--rose); }
+    .end h3 svg { width: 17px; height: 17px; stroke-width: 2; }
+    .end p { margin: 6px 0 0; color: var(--body); font-size: 12.5px; word-break: break-word; }
+    .facts { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--rule); }
+    .facts .n { font: 600 15px var(--mono); color: var(--hi); }
+    .facts .n.good { color: var(--mint); }
+    .facts .n.warn { color: var(--amber); }
+    .facts .k { font-size: 10px; color: var(--faint); }
+  </style>
+</head>
+<body data-state="idle">
+
+<header class="ph">
+  <img class="brand-logo" src="logo-white.png" alt="PREFLAG" />
+  <div class="sp"></div>
+  <span class="status" id="status" data-tone=""><span class="dot" id="status-dot"></span><span id="status-text">idle</span></span>
+  <button class="iconbtn" id="inspect" title="Open inspector" aria-label="Open inspector"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+</header>
+
+<!-- ============================== IDLE ============================== -->
+<section id="v-idle">
+  <div class="hero">
+    <div class="site">
+      <span class="fav" id="fav" aria-hidden="true"></span>
+      <div class="site-text"><div class="n" id="host">—</div><div class="s" id="site-sub">target</div></div>
+    </div>
+    <div class="ask">
+      <textarea id="task" rows="2" placeholder="What should the agent do?" aria-label="Task"></textarea>
+      <div class="f">
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3Z"/></svg>
+        <span id="ask-note">Values detected here move to the vault before dispatch</span>
+        <span class="sp"></span>
+        <button class="mic" id="mic" type="button" title="Speak the task (on-device)" aria-label="Speak the task" aria-pressed="false" hidden>
+          <svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <span class="kbd">⏎</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <button class="gr" id="vault-row" aria-expanded="false" aria-controls="vault-sub">
+      <span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span>
+      <span class="tx"><div class="t">Vault</div><div class="d" id="vault-desc">no entries · on-device</div></span>
+      <span class="v">edit <svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+    </button>
+    <div class="sub" id="vault-sub" hidden>
+      <div id="vault-view">
+        <table class="kv" id="vault-table"></table>
+        <div class="empty-vault" id="vault-empty">Nothing stored. Add values the agent may type, like an email or phone number.</div>
+        <div class="note">planner sees SECRET_&lt;key&gt; only · resolved at execute</div>
+      </div>
+      <div id="vault-edit" hidden>
+        <label for="secrets">Sensitive values <span class="hint">key = value per line</span></label>
+        <textarea id="secrets" class="mono" rows="4" placeholder="email = me@example.com&#10;phone = +91 98765 43210" spellcheck="false"></textarea>
+      </div>
+      <div class="sub-actions"><span></span><button class="linkbtn" id="vault-toggle">edit values</button></div>
+    </div>
+
+    <button class="gr" id="ctx-row" aria-expanded="false" aria-controls="ctx-sub">
+      <span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+      <span class="tx"><div class="t">Standing instructions</div><div class="d">Sent with every step</div></span>
+      <span class="v"><span id="ctx-val">none</span> <svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+    </button>
+    <div class="sub" id="ctx-sub" hidden>
+      <textarea id="context" rows="3" placeholder="e.g. always use the Compose button, never keyboard shortcuts" aria-label="Standing instructions"></textarea>
+    </div>
+
+    <button class="gr" id="planner-row" aria-expanded="false" aria-controls="planner-sub">
+      <span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+      <span class="tx"><div class="t">Planner</div><div class="d" id="planner-desc">proxy —</div></span>
+      <span class="v"><span class="dot" id="health-dot"></span><span id="planner-val">checking…</span> <svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+    </button>
+    <div class="sub" id="planner-sub" hidden>
+      <label for="server">Server URL</label>
+      <input id="server" class="mono" placeholder="http://localhost:8000" spellcheck="false" />
+      <div class="sub-actions"><span class="note" id="health-note" style="margin:0"></span><button class="linkbtn" id="open-config">model &amp; API key ›</button></div>
+    </div>
+  </div>
+
+  <div class="pb"><button class="btn btn-go btn-block" id="start">Run agent <span class="kbd">⏎</span></button></div>
+  <footer class="pf"><span class="dot ok"></span>local redaction proxy<span class="sp"></span><button class="linkbtn" id="settings">settings ›</button></footer>
+</section>
+
+<!-- ============================== RUNNING ============================== -->
+<section id="v-run" hidden>
+  <div class="taskline"><span id="run-task"></span>
+    <div class="c"><span class="host" id="run-host"></span><span>step <b id="run-step">01</b> / 20 · t+<b id="run-time">0.0s</b></span></div>
+  </div>
+  <div class="group">
+    <div class="stepper">
+      <div class="stp" data-phase="scan"><span class="n">1</span><span class="l">Scan<small></small></span><span class="ms">—</span></div>
+      <div class="stp" data-phase="protect"><span class="n">2</span><span class="l">Mask<small></small></span><span class="ms">—</span></div>
+      <div class="stp" data-phase="ai"><span class="n">3</span><span class="l">Planner<small></small></span><span class="ms">—</span></div>
+      <div class="stp" data-phase="exec"><span class="n">4</span><span class="l">Execute<small></small></span><span class="ms">—</span></div>
+    </div>
+  </div>
+  <div class="shield">
+    <div class="h"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3Z"/></svg>local anonymization active<span class="sp"></span><span class="r">this run</span></div>
+    <div class="trio">
+      <div><div class="n" id="n-masked">0</div><div class="k">variables masked</div></div>
+      <div><div class="n" id="n-sealed">0</div><div class="k">fields sealed</div></div>
+      <div><div class="n" id="n-faces">0</div><div class="k">faces masked</div></div>
+    </div>
+  </div>
+  <div class="group" style="margin-top:10px">
+    <div class="last">
+      <span class="ico" id="last-ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10"/><path d="m15 15 3 3 4-5"/></svg></span>
+      <div><div class="cap">last action</div><div class="t" id="last-line">Waiting for the first decision…</div><div class="d" id="last-why"></div></div>
+    </div>
+  </div>
+  <div class="term">
+    <div class="th"><span class="dot live"></span>event stream<span class="sp"></span><span class="r" id="log-count">0 events</span></div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+  <div class="pb"><button class="btn btn-halt btn-block" id="stop"><svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Halt agent <span class="kbd">esc</span></button></div>
+  <footer class="pf"><span class="dot live"></span>local redaction proxy<span class="sp"></span><button class="linkbtn" id="live-trace">live trace ›</button></footer>
+</section>
+
+<!-- ============================== END ============================== -->
+<section id="v-end" hidden>
+  <div class="end" id="end-card">
+    <h3 id="end-title"></h3>
+    <p id="end-text"></p>
+    <div class="facts">
+      <div><div class="n" id="f-steps">0</div><div class="k">steps</div></div>
+      <div><div class="n" id="f-dur">—</div><div class="k">duration</div></div>
+      <div><div class="n" id="f-retries">0</div><div class="k">failed actions</div></div>
+      <div><div class="n" id="f-leaks">0</div><div class="k">vault leaks</div></div>
+    </div>
+  </div>
+  <div class="shield">
+    <div class="h"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3Z"/></svg>protected this run</div>
+    <div class="trio">
+      <div><div class="n" id="e-masked">0</div><div class="k">variables masked</div></div>
+      <div><div class="n" id="e-sealed">0</div><div class="k">fields sealed</div></div>
+      <div><div class="n" id="e-faces">0</div><div class="k">faces masked</div></div>
+    </div>
+  </div>
+  <div class="pb">
+    <button class="btn btn-go btn-block" id="open-audit">Open audit trail</button>
+    <button class="btn btn-block" id="retry" hidden>Run the same task again</button>
+    <button class="btn btn-block" id="new-task">New task</button>
+  </div>
+  <footer class="pf"><span>audit log · on-device only</span><span class="sp"></span><button class="linkbtn" id="privacy-link">privacy log ›</button></footer>
+</section>
+
+<script src="redact.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

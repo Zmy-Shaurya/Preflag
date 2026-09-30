@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PREFLAG — face detection tuner</title>
+<!--
+  Sweeps the face detector over a real screenshot so FACE_DETECT_WIDTH / FACE_MIN_FRACTION /
+  FACE_MIN_QUALITY get set from measurements on the pages you actually demo, instead of
+  from a guess. Paste (Ctrl+V) or pick an image.
+  Open at chrome-extension://<extension id>/src/face-test.html
+-->
+<style>
+  body { font: 13px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+         margin: 0; padding: 24px; background: #fbfaf8; color: #1c1b19; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 14px; color: #78736c; }
+  #drop { border: 1.5px dashed #d8d2c8; border-radius: 6px; padding: 18px; text-align: center;
+          color: #78736c; background: #fff; margin-bottom: 14px; }
+  table { border-collapse: collapse; margin: 14px 0; font: 12px ui-monospace, Consolas, monospace; }
+  th, td { border: 1px solid #e7e3dc; padding: 5px 9px; text-align: center; background: #fff; }
+  th { background: #f3f0ea; font-weight: 650; }
+  td.hit { cursor: pointer; }
+  td.zero { color: #c9c3ba; }
+  td.good { background: #e8f3ec; color: #0a6b3d; font-weight: 650; }
+  td.sel { outline: 2px solid #1c1b19; }
+  td.live { box-shadow: inset 0 0 0 2px #a23b2e; }
+  canvas { max-width: 100%; border: 1px solid #e7e3dc; border-radius: 6px; background: #fff; }
+  #note { color: #78736c; margin: 8px 0 0; }
+  b { font-weight: 650; }
+</style>
+<h1>Face detection tuner</h1>
+<p class="sub">Each cell is the number of faces found at that detect width and quality
+threshold. Click one to draw its boxes. Red outline = what the extension ships today.
+Pick the smallest quality that finds every real face and no false ones.</p>
+<div id="drop">
+  <button id="lastShot">Load the agent's last capture</button>
+  &nbsp;or paste a screenshot (Ctrl+V) &nbsp;or <input type="file" id="file" accept="image/*">
+  <div style="margin-top:8px;font-size:12px">An OS screenshot is <b>not</b> what the detector
+  sees: <code>captureVisibleTab</code> renders at the device pixel ratio and re-encodes as
+  JPEG. Tune on the real capture — run a step first, then click the button.</div>
+</div>
+<div id="grid"></div>
+<p id="note"></p>
+<canvas id="cv"></canvas>
+<script src="../vendor/pico.js"></script>
+<script src="face-test.js"></script>

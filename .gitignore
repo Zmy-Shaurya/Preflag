@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+dist/
+.DS_Store
+
+# fetched by scripts/fetch-model.mjs
+extension/vendor/
+extension/models/
+
+# AI working notes (not part of the submission)
+memory/

@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PREFLAG — local NER probe</title>
+<!--
+  Runs the real production path: this page -> background.js -> offscreen.js -> the
+  local model. Nothing here re-implements detection; it only explains what came back,
+  including the entities that get dropped and why, which a normal run never shows.
+  Open at chrome-extension://<extension id>/src/ner-test.html
+-->
+<style>
+  body { font: 13px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+         margin: 0; padding: 24px; background: #fbfaf8; color: #1c1b19; }
+  h1 { font-size: 15px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  p.sub { margin: 0 0 16px; color: #78736c; }
+  textarea { width: 100%; height: 150px; font: 12px/1.6 ui-monospace, Consolas, monospace;
+             padding: 10px; border: 1px solid #e7e3dc; border-radius: 5px; background: #fff; }
+  button { font: 600 12.5px inherit; padding: 8px 14px; margin: 10px 0 0; cursor: pointer;
+           border: 1px solid #1c1b19; background: #1c1b19; color: #fbfaf8; border-radius: 5px; }
+  button:disabled { opacity: .5; cursor: default; }
+  #stats { margin: 14px 0 0; color: #78736c; font: 12px ui-monospace, Consolas, monospace; }
+  .row { border: 1px solid #e7e3dc; border-radius: 5px; background: #fff; margin: 10px 0; padding: 10px 12px; }
+  .src { font: 12px ui-monospace, Consolas, monospace; color: #1c1b19; margin-bottom: 6px; }
+  .out { font: 12px ui-monospace, Consolas, monospace; color: #0a6b3d; margin-bottom: 6px; word-break: break-word; }
+  .ent { font: 11.5px ui-monospace, Consolas, monospace; padding: 1px 0; }
+  .kept { color: #0a6b3d; }
+  .drop { color: #a23b2e; }
+  .none { color: #a09a92; font-style: italic; }
+  b { font-weight: 650; }
+</style>
+<h1>Local NER probe</h1>
+<p class="sub">One line per probe. Shows every entity the model returned, which ones survive
+<code>NER_LABEL_MAP</code> / <code>NER_MIN_SCORE</code>, and the final redacted string after
+merging with the regex layer.</p>
+<textarea id="input"></textarea>
+<button id="run">Run</button>
+<div id="stats"></div>
+<div id="out"></div>
+<script src="redact.js"></script>
+<script src="ner-test.js"></script>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Microphone — PREFLAG</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; font-size: 15px; line-height: 1.6; padding: 24px; }
+    .box { width: min(480px, 100%); background: var(--panel); border-radius: var(--r-xl); box-shadow: inset 0 0 0 1px var(--rule); padding: 30px 32px; }
+    .brand-logo { height: 22px; margin-bottom: 22px; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 650; color: var(--hi); }
+    p { margin: 0 0 18px; color: var(--muted); }
+    ul { margin: 0 0 22px; padding-left: 18px; color: var(--body); font-size: 14px; }
+    li + li { margin-top: 4px; }
+    #state { margin-top: 16px; font: 500 13px var(--mono); color: var(--faint); min-height: 20px; }
+    #state.ok { color: var(--mint); }
+    #state.bad { color: var(--rose); }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <img class="brand-logo" src="logo-white.png" alt="PREFLAG" />
+    <h1>Allow the microphone once</h1>
+    <p>Chrome can't show a microphone prompt inside the extension popup, so PREFLAG asks here, one time.</p>
+    <ul>
+      <li>Speech is recognised by Chrome on this device — audio is never sent anywhere.</li>
+      <li>The mic listens only after you tap it in the popup, and stops when you pause or tap again.</li>
+      <li>Nothing you say is stored; the words land in the task box for you to review.</li>
+    </ul>
+    <button class="btn btn-go btn-block" id="allow">Allow microphone</button>
+    <div id="state" role="status"></div>
+  </main>
+  <script src="mic-permission.js"></script>
+</body>
+</html>
