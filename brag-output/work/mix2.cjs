@@ -1,0 +1,20 @@
+const { spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path');
+const dir = __dirname;
+const FF = process.env.LOCALAPPDATA + '/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.0.2-full_build/bin/ffmpeg.exe';
+const SK = 'C:/Users/Lenovo/.claude/plugins/cache/brag/brag/0.5.0/skills/brag/assets';
+const END = 30.45, cues = JSON.parse(fs.readFileSync(path.join(dir, 'ad-cues.json'), 'utf8'));
+let k = 0;
+const inputs = ['-i', `${SK}/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3`];
+const f = [`[0:a]atrim=0:${END},asetpts=PTS-STARTPTS,volume=0.22,afade=t=in:d=0.5,afade=t=out:st=${END - 1.5}:d=1.5[m]`];
+const L = ['[m]'];
+cues.forEach((c, i) => {
+  const vo = c.file.startsWith('VO:');
+  const file = vo ? path.join(dir, 'vo', c.file.slice(3) + '.wav') : c.file === 'KEY' ? `${SK}/sfx/keyboard/keypress-${String(1 + (k++ * 7) % 32).padStart(3, '0')}.wav` : `${SK}/sfx/${c.file}`;
+  inputs.push('-i', file);
+  const ms = Math.round(c.t * 1000);
+  f.push(`[${i + 1}:a]${vo ? '' : 'lowpass=f=8500,'}aformat=channel_layouts=stereo,volume=${vo ? 1.5 : (c.vol * 0.7).toFixed(2)},adelay=${ms}|${ms}[s${i}]`);
+  L.push(`[s${i}]`);
+});
+f.push(`${L.join('')}amix=inputs=${L.length}:normalize=0:duration=first,alimiter=limit=0.95[a]`);
+process.exit(spawnSync(FF, ['-y', ...inputs, '-filter_complex', f.join(';'), '-map', '[a]', '-t', String(END), path.join(dir, 'ad-mix.wav')], { stdio: 'inherit' }).status);

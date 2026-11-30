@@ -42,8 +42,10 @@ end. See [Phases.md](Phases.md) for what's deferred and why.
 - **Primary (who the deliverable is actually for): SIH judges/evaluators.** They score against
   a fixed rubric (§5) in a short live demo on their own laptop. The product has to *show* its
   redaction, run acceptably on modest hardware, and survive being clicked on unpredictably.
-- **Secondary (who the product is designed to eventually serve): a privacy-conscious end
-  user** who wants an AI agent to fill forms / navigate sites on their behalf without handing
+- **Secondary (who the product is designed to eventually serve): privacy-conscious everyday
+  users in India** — students, freelancers handling client data, and employees in IT, finance
+  and government teams — and organisations that want AI help without personal data leaving
+  the device. In practice: a person who wants an AI agent to fill forms / navigate sites on their behalf without handing
   their PII to a cloud model they don't control, and who wants to see, per action, what the
   agent could and couldn't see.
 - **Not targeted:** enterprises needing SSO/accounts, non-Chromium browsers (Firefox
@@ -69,6 +71,10 @@ end. See [Phases.md](Phases.md) for what's deferred and why.
   share of step time spent on-device (the resource-use and latency rows, measured).
 - **Live on-page redaction flash** — the judge watches PII get covered in real time, not just
   in a log.
+- **Prompt guard on AI chat sites** (ChatGPT, Claude, Gemini, Copilot, Perplexity): a send whose
+  text contains PII is held, the findings are shown by category with the values masked, and
+  the user can replace them with safe placeholders or send anyway. Synchronous, no network.
+- **On-device privacy log** — types, masked values and category counts only, never URLs.
 - A live popup monitor: stage progress, masked / sealed / face counts, the last action, and a
   measured **vault leaks** count at the end of a run.
 - User-supplied API key / model override, so a judge (or a demo laptop with a dead quota)
@@ -79,7 +85,7 @@ end. See [Phases.md](Phases.md) for what's deferred and why.
 
 ### Nice-to-have / deferred
 - OCR-based redaction of PII baked into images/canvases (DOM text + face detection cover the
-  common cases at near-zero cost; see HANDOFF §7 for the OCR latency risk).
+  common cases at near-zero cost; OCR costs roughly 1–3 s per screenshot, a real latency risk).
 - Offline/local VLM swap-in (Gemini is the demo-reliable choice; Qwen2-VL/CogAgent noted as
   the "yes, it can run offline" answer for the write-up).
 - WebSocket transport / diff-based context instead of full resend per step.
@@ -96,4 +102,26 @@ end. See [Phases.md](Phases.md) for what's deferred and why.
 
 Redaction (detection + precision) is 40% combined — more than raw vision accuracy alone.
 Resource use and latency are scored independently, so "slow but light" and "fast but heavy"
-are both partial failures. See [rules.md](rules.md) for what this implies for how we build.
+are both partial failures. That ordering drove the build: redaction correctness first, then
+resource footprint, then raw speed.
+
+### Where the build stands against it
+
+- **PII detection:** on a labelled 58-sample set the pattern layer measures **83.3% recall and
+  97.2% precision** (`node test/pii-benchmark.cjs`); names/addresses come from the NER model and
+  faces from pico.js and are not in that number.
+- **Resource use:** about 60 MB of local models, CPU/WASM only, no GPU; a 40 KB page scan takes
+  a few milliseconds.
+- **Latency and visual context:** per-phase timings and bytes per step are recorded for every
+  run in the inspector's Telemetry view; the planner receives a redacted screenshot plus a
+  structured element list.
+
+## 6. Roadmap
+
+1. A lightweight on-device UI-element detector (ONNX, YOLO/ViT class) for canvas- and
+   image-rendered content the page structure cannot expose.
+2. A swappable on-premise open vision-language planner behind the same `/step` API, for
+   air-gapped government and space-sector use.
+3. Bind vault values to the site they were given for, to resist prompt-injection of the vault.
+4. Wider detector coverage (UPI ids, passport numbers, hyphenated Aadhaar, Google/GitHub keys),
+   re-measured with the benchmark.

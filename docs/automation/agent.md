@@ -148,7 +148,7 @@ time:
 | `MAX_STEPS` | 20 | hard cap on steps per run |
 | `LOOP_BREAK_AFTER` | 10 | stop after **more than** this many identical trailing actions |
 | loop hint | streak ≥ 2 | injects "the previous action had NO visible effect" into the prompt |
-| Halt (popup button / Esc) | — | checked at the top of every step (not yet before EXECUTE — backlog) |
+| Halt (popup button / Esc) | — | checked at the top of every step (not yet before EXECUTE — open issue) |
 | `done: true` | — | planner reports the task complete, with a summary |
 
 The streak compares `JSON.stringify(action)`, so it only catches byte-identical repeats. A
@@ -185,8 +185,8 @@ repopulate.
 - **Stale-element retry.** Detected and re-queried once by `data-agent-id`; a full
   re-scan-and-retry on repeated staleness is not built. Old `data-agent-id` attributes are
   also never cleared between scans, so the fallback can land on a previous step's element
-  (backlog, memory.md).
-- **Loop control gaps (backlog).** A second START while running starts a second loop; Halt
+  (open issue).
+- **Loop control gaps (open).** A second START while running starts a second loop; Halt
   is not re-checked between the planner's reply and EXECUTE; `scroll` with a non-numeric
   value ("up") is a silent no-op; `select` with a missing option still reports ok.
 - **Transport.** One POST per step, full context every time. WebSocket plus diff-based

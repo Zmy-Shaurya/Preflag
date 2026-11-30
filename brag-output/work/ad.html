@@ -1,0 +1,304 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800}
+:root{--bg:#16171b;--panel:#1b1c21;--sunk:#121317;--row:#202127;--ink:#e8e8eb;--hi:#f6f6f8;--body:#c3c4ca;--muted:#999aa2;--faint:#72747c;--rule:rgba(255,255,255,.07);
+--mint:#5fd6a0;--rose:#cc6670;--sky:#72bce8;--amber:#e3ac52}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:Inter,sans-serif;color:var(--ink)}
+#stage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(90% 70% at 50% 110%,rgba(95,214,160,.10),transparent 60%),var(--bg)}
+#glow{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 100%,rgba(95,214,160,.16),transparent 70%);opacity:0}
+.mono{font-family:"JetBrains Mono",monospace}
+.mint{color:var(--mint)}
+
+/* ---- mock bank page (a .win) ---- */
+.win{position:absolute;width:1240px;height:720px;border-radius:14px;overflow:hidden;background:#f4f5f7;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.chrome{height:48px;background:#e4e6ea;display:flex;align-items:center;padding:0 16px;gap:8px}
+.chrome i{width:12px;height:12px;border-radius:50%;background:#c5c8ce}
+.url{margin-left:18px;height:28px;width:520px;border-radius:14px;background:#f4f5f7;font:500 14px Inter;color:#5b6070;display:flex;align-items:center;padding-left:14px}
+.content{position:absolute;left:0;top:48px;width:1240px;height:672px;color:#1c1f26}
+.hdr{position:absolute;left:0;top:0;width:1240px;height:64px;background:#fff;border-bottom:1px solid #e2e4e9;display:flex;align-items:center;padding:0 40px;gap:36px;font:500 17px Inter;color:#5b6070}
+.hdr b{font:700 22px Inter;color:#14305f;margin-right:28px}
+.hdr .on{color:#14305f;font-weight:700;border-bottom:3px solid #2b5bd7;padding:20px 0 17px}
+.ttl{position:absolute;left:40px;top:80px;font:700 30px Inter;color:#14305f}
+.lab{position:absolute;font:600 14px Inter;color:#6b7080;letter-spacing:.02em}
+.fld{position:absolute;height:56px;border:1px solid #d3d6dd;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 16px;font:500 21px Inter;color:#1c1f26;white-space:nowrap}
+.bar{position:absolute;inset:-1px;border-radius:8px;background:#0b0c0e;display:flex;align-items:center;padding-left:16px;gap:10px;font:600 15px "JetBrains Mono";letter-spacing:.1em;color:#5fd6a0;white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(95,214,160,.5)}
+.bar:before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd6a0;box-shadow:0 0 10px #5fd6a0}
+.bar.round{justify-content:center;padding:0;flex-direction:column;gap:12px;border-radius:12px}
+.ring{position:absolute;inset:-5px;border-radius:12px;border:2px solid #cc6670;opacity:0;box-shadow:0 0 18px rgba(204,102,112,.45)}
+.tag{position:absolute;right:-2px;top:-27px;font:600 12px "JetBrains Mono";letter-spacing:.1em;background:#cc6670;color:#fff;padding:3px 8px;border-radius:5px;opacity:0;white-space:nowrap}
+.skel{position:absolute;height:14px;border-radius:7px;background:#e3e5ea}
+.btn{position:absolute;width:170px;height:56px;border-radius:8px;background:#2b5bd7;color:#fff;font:600 19px Inter;display:flex;align-items:center;justify-content:center}
+.sanit{position:absolute;left:0;top:0;height:672px;background:rgba(95,214,160,.07)}
+.line{position:absolute;top:-6px;height:684px;width:3px;margin-left:-1px;background:#5fd6a0;box-shadow:0 0 18px 3px rgba(95,214,160,.7)}
+.handle{position:absolute;top:310px;left:-17px;width:37px;height:37px;border-radius:50%;background:#5fd6a0;color:#0f1013;font:700 17px Inter;display:flex;align-items:center;justify-content:center}
+.chip{position:absolute;top:620px;font:600 13px "JetBrains Mono";letter-spacing:.14em;padding:5px 10px;border-radius:6px;white-space:nowrap}
+.chipL{background:#0b0c0e;color:#5fd6a0}.chipR{background:rgba(204,102,112,.16);color:#a8434e}
+
+.big{position:absolute;left:0;width:1920px;text-align:center;font-weight:700;letter-spacing:-.02em;color:var(--hi)}
+#hook{position:absolute;inset:0}
+#scrim{position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,rgba(18,19,23,.78),rgba(18,19,23,.35))}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.br{position:absolute;width:60px;height:60px;border:5px solid rgba(255,255,255,.85);opacity:0}
+#cap2,#cap3{font-size:78px;top:860px}
+#pills{position:absolute;left:0;width:1920px;top:30px;display:flex;justify-content:center;gap:14px;opacity:0}
+.pill{font:600 16px "JetBrains Mono";letter-spacing:.14em;padding:10px 20px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule);color:var(--faint)}
+
+.layer{position:absolute;inset:0;opacity:0}
+.panel{position:absolute;background:var(--panel);border-radius:18px;box-shadow:inset 0 0 0 1px var(--rule),0 30px 70px rgba(0,0,0,.4)}
+.ph{position:absolute;left:32px;top:26px;font:600 15px "JetBrains Mono";letter-spacing:.16em;color:var(--faint)}
+.ph b{color:var(--mint);font-weight:600}
+#code{position:absolute;left:36px;top:76px;font:500 28px/1.55 "JetBrains Mono";white-space:pre;color:var(--ink)}
+.k{color:var(--sky)}.s{color:var(--ink)}.t{color:var(--mint)}.d{color:var(--faint)}
+.item{position:absolute;left:32px;right:32px;height:92px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);padding:16px 22px}
+.item .a{font:600 25px "JetBrains Mono";color:var(--ink)}
+.item .b{margin-top:6px;font:500 17px Inter;color:var(--faint)}
+.item .a em{font-style:normal;color:var(--mint)}
+
+/* popup */
+#popup{width:520px;top:120px;height:720px;padding:0}
+.status{font:500 13px "JetBrains Mono";letter-spacing:.1em;color:var(--muted);display:flex;align-items:center;gap:8px}
+.status:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--faint)}
+.status.live{color:var(--mint)}.status.live:before{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.site{display:flex;align-items:center;gap:14px}
+.fav{width:44px;height:44px;border-radius:12px;background:#3a3c44;display:grid;place-items:center;font:700 20px Inter;color:var(--hi)}
+.ask{background:var(--sunk);border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule);padding:20px 22px 14px}
+#asktxt{font:500 28px/1.4 Inter;color:var(--hi);min-height:40px}
+.caret{display:inline-block;width:2px;height:28px;background:var(--mint);vertical-align:-5px;margin-left:2px}
+.askf{margin-top:14px;display:flex;align-items:center;gap:10px;font:500 15px Inter;color:var(--faint)}
+.mic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--mint);background:rgba(95,214,160,.12);position:relative}
+.vault{margin-top:18px;background:var(--sunk);border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule);padding:16px 22px}
+.vault .h{font:600 13px "JetBrains Mono";letter-spacing:.16em;color:var(--faint)}
+.vault .v{margin-top:8px;font:500 21px "JetBrains Mono";color:var(--body)}
+.run{margin-top:20px;height:62px;border-radius:12px;background:linear-gradient(#f3f3f5,#dcdce0);color:#101114;font:700 22px Inter;display:flex;align-items:center;justify-content:center}
+.mrow{display:flex;align-items:center;gap:16px;height:84px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);padding:0 22px;margin-bottom:12px}
+.mrow .dot{width:16px;height:16px;border-radius:50%;background:var(--dim,#50525a);flex:none}
+.mrow .n{font:700 22px Inter;color:var(--hi)}
+.mrow .m{font:500 16px "JetBrains Mono";color:var(--faint);margin-top:3px}
+.mrow.act .dot{background:var(--mint);box-shadow:0 0 14px var(--mint)}
+.mrow.done .dot{background:var(--mint)}
+.mrow.done .n{color:var(--body)}
+/* audit */
+.step{display:flex;gap:14px;align-items:center;height:78px;border-radius:12px;padding:0 18px;font:500 19px "JetBrains Mono";color:var(--faint)}
+.step b{color:var(--muted);font-weight:600}
+.step.sel{background:var(--row);box-shadow:inset 0 0 0 1px rgba(95,214,160,.4);color:var(--ink)}
+.step.sel b{color:var(--mint)}
+.pchip{display:inline-block;font:600 15px "JetBrains Mono";letter-spacing:.06em;padding:8px 14px;border-radius:8px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);color:var(--body);margin-right:10px}
+/* stats */
+.card{position:absolute;top:190px;height:310px;border-radius:20px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule),0 30px 70px rgba(0,0,0,.4);padding:40px 44px}
+.card .n{white-space:nowrap;font:700 112px/1.15 Inter;letter-spacing:-.04em;color:var(--hi)}
+.card .l{margin-top:26px;font:500 30px/1.3 Inter;color:var(--muted)}
+.card .l b{color:var(--mint);font-weight:600}
+#foot{position:absolute;left:120px;top:540px;font:500 21px "JetBrains Mono";color:var(--faint);letter-spacing:.02em}
+#logo{position:absolute;left:560px;top:410px;width:800px}
+#tag{top:625px;font-size:48px;font-weight:500;letter-spacing:-.01em;color:var(--body)}
+#tag2{top:670px;font-size:26px;font-weight:500;color:var(--faint);font-family:"JetBrains Mono";letter-spacing:.04em}
+</style></head>
+<body><div id="stage"><div id="glow"></div>
+
+<div id="pills"><div class="pill" id="p1">SCAN</div><div class="pill" id="p2">MASK</div><div class="pill" id="p3">PLANNER</div><div class="pill" id="p4">EXECUTE</div></div>
+<div class="win" id="win" style="left:340px;top:96px;transform-origin:50% 0"></div>
+<div id="hook">
+ <div id="scrim"></div>
+ <div class="br" id="b1" style="left:350px;top:110px;border-right:0;border-bottom:0"></div><div class="br" id="b2" style="right:350px;top:110px;border-left:0;border-bottom:0"></div>
+ <div class="br" id="b3" style="left:350px;top:760px;border-right:0;border-top:0"></div><div class="br" id="b4" style="right:350px;top:760px;border-left:0;border-top:0"></div>
+ <div class="big" id="h1" style="top:300px;font-size:96px;line-height:1.1">AI browser agents<br>screenshot your screen.</div>
+ <div class="big mint" id="h2" style="top:580px;font-size:96px">At every step.</div>
+</div>
+<div id="flash"></div>
+<div class="big" id="cap2">Redacted <span class="mint">on the device</span> first.</div>
+
+<div class="layer" id="s3">
+ <div class="panel" style="left:120px;top:120px;width:1060px;height:680px"><div class="ph"><b>&#9679;</b> WHAT THE CLOUD PLANNER SEES</div><div id="code"></div></div>
+ <div class="panel" style="left:1230px;top:120px;width:570px;height:680px"><div class="ph"><b>&#9679;</b> STAYS IN THE BROWSER</div>
+  <div class="item" id="it1" style="top:96px"><div class="a">el_7 &rarr; <em>&lt;element&gt;</em></div><div class="b">id &rarr; element map</div></div>
+  <div class="item" id="it2" style="top:216px"><div class="a">EMAIL_1 &rarr; <em>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</em></div><div class="b">token &rarr; value map</div></div>
+  <div class="item" id="it3" style="top:336px"><div class="a">SECRET_&hellip; &rarr; <em>&bull;&bull;&bull;&bull;&bull;&bull;</em></div><div class="b">vault values, resolved after the reply</div></div>
+ </div>
+ <div class="big" id="cap3">Real values <span class="mint">never leave</span> the browser.</div>
+</div>
+
+<div class="layer" id="s4">
+ <div class="panel" id="popup">
+  <div style="position:absolute;left:30px;top:26px;right:30px;display:flex;justify-content:space-between;align-items:center"><img src="logo-white.png" width="170"><div class="status" id="pstat">IDLE</div></div>
+  <div class="site" style="position:absolute;left:30px;top:96px"><div class="fav">N</div><div><div style="font:600 22px Inter;color:var(--hi)">Northwind Bank</div><div class="mono" style="font-size:14px;color:var(--faint)">northwind.example</div></div></div>
+  <div id="ui1" style="position:absolute;left:30px;right:30px;top:178px">
+   <div class="ask"><div id="asktxt"></div><div class="askf"><div class="mic" id="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><span id="asknote">listening &middot; recognized on this device</span></div></div>
+   <div class="vault" id="vault"><div class="h">VAULT</div><div class="v">email_1 = &bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div></div>
+   <div class="run" id="runbtn">Run agent &nbsp;&#9166;</div>
+  </div>
+  <div id="ui2" style="position:absolute;left:30px;right:30px;top:178px;opacity:0">
+   <div class="mrow" id="r1"><div class="dot"></div><div><div class="n">Scan the page</div><div class="m">6 fields found</div></div></div>
+   <div class="mrow" id="r2"><div class="dot"></div><div><div class="n">Mask on device</div><div class="m">masked 5 &middot; sealed 1 &middot; faces 1</div></div></div>
+   <div class="mrow" id="r3"><div class="dot"></div><div><div class="n">Planner</div><div class="m">redacted screenshot + el_ ids</div></div></div>
+   <div class="mrow" id="r4"><div class="dot"></div><div><div class="n">Execute locally</div><div class="m">click el_3</div></div></div>
+  </div>
+ </div>
+ <div class="panel" id="audit" style="left:620px;top:120px;width:1180px;height:720px">
+  <div class="ph"><b>&#9679;</b> AUDIT TRAIL</div>
+  <div style="position:absolute;left:28px;top:80px;width:290px">
+   <div class="step"><b>01</b> scan</div><div class="step sel"><b>02</b> click el_3</div><div class="step"><b>03</b> done</div>
+  </div>
+  <div style="position:absolute;left:340px;top:76px;width:810px;height:468px;border-radius:12px;overflow:hidden;background:#0b0c0e"><div class="win" id="audwin" style="left:0;top:0;transform:scale(.653);transform-origin:0 0"></div></div>
+  <div style="position:absolute;left:340px;top:570px"><span class="pchip">masked 5</span><span class="pchip">sealed 1</span><span class="pchip">faces 1</span><span class="pchip">payload: redacted</span></div>
+  <div style="position:absolute;left:340px;top:640px;font:500 20px Inter;color:var(--muted)">Drag the boundary: raw page on one side, what the cloud saw on the other.</div>
+ </div>
+</div>
+
+<div class="layer" id="s5">
+ <div class="card" id="c1" style="left:120px;width:580px"><div class="n">97.2%</div><div class="l"><b>precision</b> on labelled PII samples</div></div>
+ <div class="card" id="c2" style="left:740px;width:520px"><div class="n">~60 MB</div><div class="l">of <b>local models</b> on disk</div></div>
+ <div class="card" id="c3" style="left:1300px;width:500px"><div class="n">No GPU</div><div class="l">CPU and WASM only</div></div>
+ <div id="foot">recall 83.3% &middot; pattern layer &middot; 58 labelled synthetic samples</div>
+</div>
+<div class="layer" id="s6">
+ <img id="logo" src="logo-white.png">
+ <div class="big" id="tag">Privacy Firewall &amp; Reasoning Loop for Browser Agents</div>
+</div>
+</div>
+
+<script>
+const BEAT=60/109.96,B0=0.56,beat=k=>B0+k*BEAT;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const eo=p=>1-Math.pow(1-clamp(p),3);
+const eio=p=>{p=clamp(p);return p*p*(3-2*p)};
+const fade=(t,a,b)=>eio((t-a)/(b-a));
+const $=id=>document.getElementById(id);
+const CUES=[];const cue=(t,file,vol)=>CUES.push({t:+t.toFixed(3),file,vol});
+const VO=[['l1',beat(0)],['l2',beat(7)],['l3',beat(21)],['l4',beat(31)],['l5',beat(40)],['l6',beat(48)]];
+VO.forEach(([f,t])=>CUES.push({t:+t.toFixed(3),file:'VO:'+f,vol:1}));
+const END=30.45;
+
+/* ---------- mock page factory ---------- */
+const PII=[
+ {k:'NAME',x:40,y:150,w:250,h:56,lab:'Full name',v:'Aarav Mehta',det:5.47},
+ {k:'EMAIL',x:40,y:250,w:320,h:56,lab:'Email',v:'aarav.mehta@example.com',det:6.01},
+ {k:'CARD',x:400,y:150,w:330,h:56,lab:'Card number',v:'4111 1111 1111 1111',det:6.56},
+ {k:'AADHAAR',x:560,y:250,w:270,h:56,lab:'Aadhaar',v:'2345 6789 0123',det:7.10},
+ {k:'PASSWORD',x:770,y:150,w:250,h:56,lab:'Password',v:'••••••••••••',det:7.65},
+ {k:'FACE',x:1050,y:150,w:150,h:150,lab:'Photo',v:null,round:1,det:8.19},
+];
+const FACE_SVG=`<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#cfd8e8"/><path d="M20 100c0-24 14-34 30-34s30 10 30 34z" fill="#2b5bd7"/><circle cx="50" cy="44" r="21" fill="#e7b48f"/><path d="M28 42c0-18 12-26 24-26s20 8 20 24c-6-8-14-12-22-12s-16 5-22 14z" fill="#2a2320"/><circle cx="42" cy="46" r="2.4" fill="#2a2320"/><circle cx="58" cy="46" r="2.4" fill="#2a2320"/><path d="M43 55q7 5 14 0" stroke="#8a4b3a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+function createPage(root){
+ root.innerHTML=`<div class="chrome"><i></i><i></i><i></i><div class="url">northwind.example/home-loans/apply</div></div><div class="content"><div class="hdr"><b>Northwind Bank</b><span>Accounts</span><span>Cards</span><span class="on">Home Loans</span><span>Support</span></div><div class="ttl">Home Loan Application</div></div>`;
+ const C=root.querySelector('.content');
+ const add=(c,html,css)=>{const d=document.createElement('div');d.className=c;if(html!=null)d.innerHTML=html;d.style.cssText=css||'';C.appendChild(d);return d};
+ const fields=PII.map(p=>{
+  add('lab',p.lab,`left:${p.x}px;top:${p.y-24}px`);
+  const f=add('fld',p.round?FACE_SVG:p.v,`left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;`+(p.round?'padding:0;border-radius:12px':''));
+  const ring=document.createElement('div');ring.className='ring';f.appendChild(ring);
+  const tag=document.createElement('div');tag.className='tag';tag.textContent=p.k;f.appendChild(tag);
+  const bar=document.createElement('div');bar.className='bar'+(p.round?' round':'');bar.textContent=p.k;f.appendChild(bar);
+  return {p,f,ring,tag,bar};
+ });
+ [['Loan amount',40,350,250,'₹ 45,00,000'],['Tenure',330,350,200,'20 years']].forEach(([l,x,y,w,v])=>{add('lab',l,`left:${x}px;top:${y-24}px`);add('fld',v,`left:${x}px;top:${y}px;width:${w}px`)});
+ add('btn','Continue','left:570px;top:350px');
+ [[40,470,520],[40,500,380],[40,530,450],[40,560,300]].forEach(([x,y,w])=>add('skel',null,`left:${x}px;top:${y}px;width:${w}px`));
+ const sanit=add('sanit'),line=add('line','<div class="handle">&#8596;</div>'),cl=add('chip chipL','SANITIZED'),cr=add('chip chipR','RAW PAGE');
+ return {root,
+  update(lx,vis,t,scan){
+   line.style.left=lx+'px';line.style.opacity=vis;sanit.style.width=clamp(lx,0,1240)+'px';sanit.style.opacity=vis>0||lx>1240?1:0;
+   cl.style.opacity=cr.style.opacity=vis;cl.style.left=(lx-18-cl.offsetWidth)+'px';cr.style.left=(lx+18)+'px';
+   fields.forEach(({p,f,ring,tag,bar})=>{
+    const w=clamp((lx-p.x)/p.w);bar.style.clipPath=`inset(0 ${(1-w)*100}% 0 0)`;
+    const d=scan?eo((t-p.det)/0.3)*(1-w):0;ring.style.opacity=d;tag.style.opacity=d;
+    f.style.borderColor=w>0?'#5fd6a0':'#d3d6dd';
+   });
+  }};
+}
+const Pm=createPage($('win')),Pa=createPage($('audwin'));
+const SW=[[8.39,-10],[8.94,215],[9.48,500],[10.02,690],[10.58,900],[11.11,1130],[11.6,1270]];
+const lineX=t=>{if(t<=SW[0][0])return -30;for(let i=1;i<SW.length;i++)if(t<=SW[i][0]){const[a,xa]=SW[i-1],[b,xb]=SW[i];return xa+(xb-xa)*(t-a)/(b-a)}return 1270};
+
+/* ---------- cues ---------- */
+[3.10,3.66,4.21].forEach(t=>cue(t-0.02,'ui/mouseclick1.ogg',0.5));
+PII.forEach((p,i)=>cue(p.det-0.02,['interface/select_008.ogg'][0],0.22));
+[8.94,9.48,10.02,10.58,11.11].forEach((t,i)=>cue(t-0.1,'interface/drop_00'+(1+i%3)+'.ogg',0.55));
+cue(4.38,'impact/impactSoft_medium_000.ogg',0.5);
+
+/* ---------- scene 3 code ---------- */
+const CODE=[
+ [['POST /step','d']],[['{','s']],
+ [['  "task"','k'],[': ','s'],['"open Home Loans"','s'],[',','s']],
+ [['  "elements"','k'],[': [','s']],
+ [['    { ','s'],['"id"','k'],[': ','s'],['"el_7"','t'],[', ','s'],['"label"','k'],[': ','s'],['"EMAIL_1"','t'],[' },','s']],
+ [['    { ','s'],['"id"','k'],[': ','s'],['"el_9"','t'],[', ','s'],['"redacted"','k'],[': true,','s']],
+ [['      ','s'],['"kind"','k'],[': ','s'],['"[SYNTHETIC_PASSWORD]"','t'],[' }','s']],
+ [['  ],','s']],
+ [['  "screenshot_b64"','k'],[': ','s'],['"<redacted 768px JPEG>"','t']],
+ [['}','s']],[['','s']],
+ [['← { "action": { "type": "click", "target_id": "el_3" } }','t']],
+];
+const CPS=170;let ts=12.45;const LSTART=[];
+CODE.forEach((l,i)=>{if(i===11)ts=15.3;LSTART.push(ts);ts+=l.reduce((a,s)=>a+s[0].length,0)/CPS+0.05});
+CODE.forEach((l,i)=>{if(i<10&&l[0][0].trim())cue(LSTART[i]-0.02,'KEY',0.3)});
+cue(15.3,'interface/select_008.ogg',0.45);
+cue(13.66,'interface/drop_001.ogg',0.45);cue(14.2,'interface/drop_002.ogg',0.45);cue(14.75,'interface/drop_003.ogg',0.45);
+const codeEl=$('code');const lineEls=CODE.map(()=>{const d=document.createElement('div');d.style.minHeight='43px';codeEl.appendChild(d);return d});
+
+/* ---------- scene 4+ cues ---------- */
+cue(17.5,'interface/switch_001.ogg',0.4);
+cue(19.66,'interface/click_003.ogg',0.6);
+[19.66,20.19,20.74,21.28,21.83].forEach(t=>cue(t,'interface/drop_001.ogg',0.25));
+cue(20.19,'casino/card-slide-3.ogg',0.5);
+[22.38,24.02,25.66].forEach((t,i)=>cue(t-0.05,'casino/card-place-'+(i+1)+'.ogg',0.6));
+cue(26.74,'impact/impactBell_heavy_000.ogg',0.5);
+const TYPED='open Home Loans';
+const rise=(el,t,a,d=0.5,px=26)=>{const p=eo((t-a)/d);el.style.opacity=p;el.style.transform=`translateY(${(1-p)*px}px)`;return p};
+
+function render(t){
+ $('glow').style.opacity=0.55+0.25*Math.cos(2*Math.PI*(t-B0)/BEAT)*fade(t,0,1)*(1-fade(t,29.5,END));
+ // page: blurred hook -> unblurs on "PREFLAG"
+ const win=$('win');const pageOp=1-fade(t,11.95,12.25);
+ win.style.opacity=pageOp;win.style.display=pageOp<=0?'none':'block';
+ const un=fade(t,4.2,4.8);
+ win.style.filter=`blur(${16*(1-un)}px) brightness(${0.55+0.45*un})`;
+ win.style.transform=`scale(${1-0.1*fade(t,4.4,5.2)})`;
+ $('hook').style.display=t<4.6?'block':'none';
+ const hk=1-fade(t,4.2,4.6);$('scrim').style.opacity=hk;
+ rise($('h1'),t,0.56);rise($('h2'),t,3.1,0.4);$('h1').style.opacity*=hk;$('h2').style.opacity*=hk;
+ // shutter flashes on "at every step"
+ let fl=0;[3.10,3.66,4.21].forEach(a=>{fl=Math.max(fl,Math.max(0,1-(t-a)/0.16)*(t>=a?1:0)*0.35)});$('flash').style.opacity=fl;
+ const br=fade(t,2.9,3.1)*(1-fade(t,4.2,4.5));['b1','b2','b3','b4'].forEach(i=>$(i).style.opacity=br);
+ // pills
+ $('pills').style.opacity=fade(t,4.4,4.8)*(1-fade(t,16.9,17.3));
+ const st=(id,a,b)=>{const e=$(id);const on=t>=a&&t<b,dn=t>=b;e.style.color=on?'#5fd6a0':dn?'#c3c4ca':'#72747c';e.style.boxShadow=on?'inset 0 0 0 1px rgba(95,214,160,.55),0 0 18px rgba(95,214,160,.25)':'inset 0 0 0 1px rgba(255,255,255,.07)'};
+ st("p1",5.0,8.39);st("p2",8.39,11.95);st('p3',12.1,15.3);st('p4',15.3,17.2);
+ // sweep (scan outlines before)
+ const lx=lineX(t),sw=fade(t,8.15,8.39)*(1-fade(t,11.8,12.0));
+ Pm.update(lx,sw,t,t>5&&t<12);
+ rise($('cap2'),t,4.9,0.5);$('cap2').style.opacity*=1-fade(t,11.7,12.0);
+ const done=fade(t,11.9,12.2);
+ // scene 3
+ const s3=fade(t,12.1,12.4)*(1-fade(t,16.95,17.3));$('s3').style.opacity=s3;$('s3').style.display=s3<=0?'none':'block';
+ CODE.forEach((l,i)=>{const total=l.reduce((a,s)=>a+s[0].length,0);let n=Math.floor(clamp((t-LSTART[i])*CPS,0,total));if(i===11&&t>=LSTART[i])n=Math.floor(clamp((t-LSTART[i])/0.35,0,1)*total);
+  let h='';for(const[s,c] of l){const part=s.slice(0,n);n-=part.length;if(part)h+=`<span class="${c}">${part.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`}lineEls[i].innerHTML=h});
+ [['it1',13.66],['it2',14.2],['it3',14.75]].forEach(([id,a])=>rise($(id),t,a,0.45,18));
+ rise($('cap3'),t,14.75,0.5);
+ // scene 4: popup + audit
+ const s4=fade(t,17.3,17.6)*(1-fade(t,22.05,22.35));$('s4').style.opacity=s4;$('s4').style.display=s4<=0?'none':'block';
+ const pm=eio((t-20.19)/0.6);$('popup').style.left=(700-620*pm)+'px';
+ const tn=Math.floor(clamp((t-17.95)/(0.95),0,1)*TYPED.length);
+ $('asktxt').innerHTML=TYPED.slice(0,tn)+(t<19.6&&Math.floor(t*2.2)%2?'<span class="caret"></span>':'');
+ const mic=$('mic');mic.style.boxShadow=t<19.0?`0 0 0 ${3+4*Math.abs(Math.sin(t*5))}px rgba(95,214,160,.22)`:'none';
+ $('asknote').textContent=t<19.0?'listening · recognized on this device':'on-device · audio never uploaded';
+ rise($('vault'),t,19.11,0.4,14);$('runbtn').style.transform=t>19.6&&t<19.8?'scale(.97)':'none';
+ const sw2=fade(t,19.66,19.9);$('ui1').style.opacity=1-sw2;$('ui2').style.opacity=sw2;
+ const rows=[['r1',19.66,20.19],['r2',20.19,20.74],['r3',20.74,21.28],['r4',21.28,21.83]];
+ rows.forEach(([id,a,b])=>{const e=$(id);e.className='mrow'+(t>=b?' done':t>=a?' act':'')});
+ const ps=$('pstat');ps.className='status'+(t>=19.66&&t<21.83?' live':'');ps.textContent=t<19.66?'IDLE':t<21.83?'RUNNING':'DONE';
+ rise($('audit'),t,20.19,0.6,40);
+ Pa.update(t>20.7?560+390*Math.sin(2*Math.PI*(t-20.7)/3.2+0.6):300,fade(t,20.5,20.9),t,false);
+ // scene 5
+ const s5=fade(t,22.38,22.7)*(1-fade(t,26.4,26.74));$('s5').style.opacity=s5;$('s5').style.display=s5<=0?'none':'block';
+ [['c1',22.38],['c2',24.02],['c3',25.66]].forEach(([id,a])=>rise($(id),t,a,0.5,30));rise($('foot'),t,22.6,0.5,10);
+ // scene 6
+ const s6=fade(t,26.74,27.1)*(1-fade(t,END-0.4,END));$('s6').style.opacity=s6;$('s6').style.display=s6<=0?'none':'block';
+ const lg=eo((t-26.74)/0.7);$('logo').style.opacity=lg;$('logo').style.transform=`scale(${0.94+0.06*lg})`;
+ rise($('tag'),t,27.3,0.6,18);
+}
+window.RENDER=render;window.END=END;
+document.fonts.load('700 40px Inter').then(()=>document.fonts.load('500 20px "JetBrains Mono"')).then(()=>document.fonts.ready).then(()=>Promise.all([...document.images].map(i=>i.decode()))).then(()=>{render(0);window.READY=true});
+</script></body></html>

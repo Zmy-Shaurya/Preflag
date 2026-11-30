@@ -1,0 +1,232 @@
+[
+ {
+  "t": 0.56,
+  "file": "VO:l1",
+  "vol": 1
+ },
+ {
+  "t": 4.38,
+  "file": "VO:l2",
+  "vol": 1
+ },
+ {
+  "t": 12.019,
+  "file": "VO:l3",
+  "vol": 1
+ },
+ {
+  "t": 17.475,
+  "file": "VO:l4",
+  "vol": 1
+ },
+ {
+  "t": 22.386,
+  "file": "VO:l5",
+  "vol": 1
+ },
+ {
+  "t": 26.751,
+  "file": "VO:l6",
+  "vol": 1
+ },
+ {
+  "t": 3.08,
+  "file": "ui/mouseclick1.ogg",
+  "vol": 0.5
+ },
+ {
+  "t": 3.64,
+  "file": "ui/mouseclick1.ogg",
+  "vol": 0.5
+ },
+ {
+  "t": 4.19,
+  "file": "ui/mouseclick1.ogg",
+  "vol": 0.5
+ },
+ {
+  "t": 5.45,
+  "file": "interface/select_008.ogg",
+  "vol": 0.22
+ },
+ {
+  "t": 5.99,
+  "file": "interface/select_008.ogg",
+  "vol": 0.22
+ },
+ {
+  "t": 6.54,
+  "file": "interface/select_008.ogg",
+  "vol": 0.22
+ },
+ {
+  "t": 7.08,
+  "file": "interface/select_008.ogg",
+  "vol": 0.22
+ },
+ {
+  "t": 7.63,
+  "file": "interface/select_008.ogg",
+  "vol": 0.22
+ },
+ {
+  "t": 8.17,
+  "file": "interface/select_008.ogg",
+  "vol": 0.22
+ },
+ {
+  "t": 8.84,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.55
+ },
+ {
+  "t": 9.38,
+  "file": "interface/drop_002.ogg",
+  "vol": 0.55
+ },
+ {
+  "t": 9.92,
+  "file": "interface/drop_003.ogg",
+  "vol": 0.55
+ },
+ {
+  "t": 10.48,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.55
+ },
+ {
+  "t": 11.01,
+  "file": "interface/drop_002.ogg",
+  "vol": 0.55
+ },
+ {
+  "t": 4.38,
+  "file": "impact/impactSoft_medium_000.ogg",
+  "vol": 0.5
+ },
+ {
+  "t": 12.43,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 12.539,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 12.595,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 12.809,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 12.948,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 13.239,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 13.78,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 13.854,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 14.156,
+  "file": "KEY",
+  "vol": 0.3
+ },
+ {
+  "t": 15.3,
+  "file": "interface/select_008.ogg",
+  "vol": 0.45
+ },
+ {
+  "t": 13.66,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.45
+ },
+ {
+  "t": 14.2,
+  "file": "interface/drop_002.ogg",
+  "vol": 0.45
+ },
+ {
+  "t": 14.75,
+  "file": "interface/drop_003.ogg",
+  "vol": 0.45
+ },
+ {
+  "t": 17.5,
+  "file": "interface/switch_001.ogg",
+  "vol": 0.4
+ },
+ {
+  "t": 19.66,
+  "file": "interface/click_003.ogg",
+  "vol": 0.6
+ },
+ {
+  "t": 19.66,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.25
+ },
+ {
+  "t": 20.19,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.25
+ },
+ {
+  "t": 20.74,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.25
+ },
+ {
+  "t": 21.28,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.25
+ },
+ {
+  "t": 21.83,
+  "file": "interface/drop_001.ogg",
+  "vol": 0.25
+ },
+ {
+  "t": 20.19,
+  "file": "casino/card-slide-3.ogg",
+  "vol": 0.5
+ },
+ {
+  "t": 22.33,
+  "file": "casino/card-place-1.ogg",
+  "vol": 0.6
+ },
+ {
+  "t": 23.97,
+  "file": "casino/card-place-2.ogg",
+  "vol": 0.6
+ },
+ {
+  "t": 25.61,
+  "file": "casino/card-place-3.ogg",
+  "vol": 0.6
+ },
+ {
+  "t": 26.74,
+  "file": "impact/impactBell_heavy_000.ogg",
+  "vol": 0.5
+ }
+]

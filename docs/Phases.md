@@ -1,13 +1,13 @@
 # Phases
 
-Status as of 2026-09-27. This is the practical build order, not the pitch order — each phase
+Status as of 2026-11-30. This is the practical build order, not the pitch order — each phase
 is scoped so the project is demoable at the end of it, and later phases only add to a working
-whole. Cross-referenced against HANDOFF.md §12 (the authoritative checklist).
+whole.
 
 ## Phase 0 — Planning ✅ done
 
 Architecture, key decisions, and risks written down before any code, so the redaction
-boundary (§ rules.md) was designed in rather than retrofitted.
+boundary was designed in rather than retrofitted.
 
 - Decided: build a full-stack agent (extension + our own server), not a plug-in for an
   existing agentic browser — the rubric scores the whole pipeline, not just redaction.
@@ -57,7 +57,7 @@ JSON blobs. This phase made every claim in the PRD checkable in the UI itself.
 
 ## Phase 2.5 — Category-labelled redaction + privacy log ✅ done
 
-Redaction said *that* it happened, never *what* it hid. Everything below is HANDOFF §18.
+Redaction said *that* it happened, never *what* it hid.
 
 - `[REDACTED]` → `[SYNTHETIC_PAN]` / `[SYNTHETIC_CARD]` …, in the tokenizer, in the
   element list on the wire (`Element.kind`, new in `schema.py`), in the planner prompt
@@ -77,8 +77,7 @@ Redaction said *that* it happened, never *what* it hid. Everything below is HAND
 
 ## Phase 2.6 — Metrics + Raycast design system ✅ done (design since superseded by 2.7)
 
-HANDOFF §19. Closes the "client-side latency/resource instrumentation" item that Phase 3
-had been carrying.
+Closes the "client-side latency/resource instrumentation" item that Phase 3 had been carrying.
 
 - **Metrics tab** in the inspector: time-per-step stacked by phase, a hero figure for the
   on-device share, redactions by kind, and bytes-per-step split screenshot vs the rest.
@@ -94,7 +93,7 @@ had been carrying.
 
 ## Phase 2.7 — UI v3 "graphite" ✅ done
 
-HANDOFF §20. Both extension pages rebuilt on a new design system; every earlier feature kept.
+Both extension pages rebuilt on a new design system; every earlier feature kept.
 See [design.md](design.md).
 
 - Soft graphite palette (`#16171b` canvas) instead of near-black; sections separate by tone,
@@ -116,7 +115,7 @@ See [design.md](design.md).
 
 ## Phase 2.8 — Voice input ✅ done (not yet tried with a live microphone)
 
-HANDOFF §21. A small mic in the popup's task box.
+A small mic in the popup's task box.
 
 - On-device only: Chrome's recognizer with `processLocally = true` where its model is
   installed (instant, streaming), otherwise the bundled **Moonshine-tiny** model in the
@@ -127,17 +126,20 @@ HANDOFF §21. A small mic in the popup's task box.
   a 3s command transcribes in ~270ms; text lands ~1.1s after the speaker stops, 800ms of
   which is pause detection.
 
-## Phase 3 — Demo hardening (in progress)
+## Phase 3 — Demo hardening (partly done)
 
 Nothing here is a rubric requirement on its own — it's what makes the Phase 1–2 work reliably
 reproduce live in front of judges.
 
 - [ ] Run the full loop against 2–3 real candidate demo pages; fix whatever breaks.
 - [ ] Pick and rehearse the actual demo task; write the standing instructions that make it
-      reliable (specific field names beat vague ones — see rules.md, planner boundaries).
+      reliable (specific field names beat vague ones).
 - [x] Client-side latency/resource instrumentation — done in Phase 2.6 (now the Telemetry view).
-- [ ] Fix the audit backlog of 2026-09-25 (redaction box opacity, wrong-tab capture,
-      overlapping-hit merge, prompt-injected vault use, …) — listed in memory.md.
+- [x] Redaction panels are now fully opaque (they were 92% opaque, so a little of the covered
+      text could be recovered).
+- [ ] Rest of the 2026-09-25 audit: wrong-tab capture, overlapping-hit merge, skipped long text
+      nodes, stale `data-agent-id` attributes, prompt-injected vault use. Listed under "Known
+      limits" in [redaction.md](redaction.md) and [automation/agent.md](automation/agent.md).
 - [ ] Try voice input with a live microphone in Chrome and in Brave; tune `VAD_*` if a
       real room trips the pause detector.
 - [ ] Tune face detection against real demo-page photos using `src/face-test.html`
@@ -148,23 +150,42 @@ reproduce live in front of judges.
       every real face without inventing one. Pico has no rotation param in the vendored
       build, so a profile-angle face stays a known miss.
 - [ ] Stale-element retry: currently detected and re-queried once by attribute; a full
-      re-scan-and-retry on repeated staleness is still not built (HANDOFF §4.6, §12).
-      (A page that navigates mid-step is now waited for and re-attached — §20.)
+      re-scan-and-retry on repeated staleness is still not built.
+      (A page that navigates mid-step is now waited for and re-attached.)
 
-## Phase 4 — Submission polish (not started)
+## Phase 4 — Submission polish (mostly done)
 
+- [x] Idea-submission deck (6 slides) and demo video.
+- [x] 21-second launch video (`brag-output/brag.mp4`, plus a shorter ad cut), built from the
+      UI's own design tokens with fictional data.
+- [x] Measured results: labelled benchmark for the pattern layer (83.3% recall, 97.2%
+      precision, `node test/pii-benchmark.cjs`), model footprint, scan speed — see the README.
+- [x] Docs brought up to date: README (API, measured results, limits), architecture, PRD.
 - [ ] Write the latency-vs-accuracy trade-off analysis the problem statement explicitly asks
-      for (§7 of HANDOFF has the raw material: OCR cost, cloud round-trip cost, resource
-      pressure of running multiple local models).
+      for. The raw material exists: the per-phase split in the inspector's Telemetry view
+      (on-device perception vs the cloud round trip), OCR cost, and the resource cost of
+      running three local models.
 - [ ] Docker + ngrok (or equivalent) so the server can be reached from a non-localhost demo
       setup if needed.
-- [ ] `memory.md` (this folder) kept current as the single carry-over doc if the build
-      continues in a different AI session.
+
+## Phase 5 — Next version (planned)
+
+In order, and why:
+
+1. **On-device UI-element vision model** (small ONNX detector, YOLO/ViT class) — today's
+   on-device vision is face detection plus DOM-derived redaction geometry; this adds perception
+   for canvas- and image-only content the page structure cannot expose.
+2. **Swappable on-premise planner** (an open vision-language model such as Qwen2-VL behind the
+   same stateless `/step` API) — for air-gapped government and space-sector use.
+3. **Vault origin binding** — only offer a stored value on the site it was given for, and
+   confirm on first use elsewhere, so a malicious page cannot talk the agent into typing it.
+4. **Detector gaps** — UPI ids, passport numbers, hyphenated Aadhaar, Google/GitHub keys,
+   bracketed phone numbers; re-run `test/pii-benchmark.cjs` to measure the change.
 
 ## Explicitly deferred (not a phase — a standing decision)
 
 These were evaluated and intentionally not built; revisit only if a specific demo failure
-proves one of them is now load-bearing (see rules.md → "What to avoid" for the reasoning):
+proves one of them is now load-bearing:
 
 - OCR-based redaction of PII rendered into images/canvases.
 - Offline/local VLM (Qwen2-VL, CogAgent) in place of Gemini.

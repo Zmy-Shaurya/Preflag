@@ -13,7 +13,7 @@ module scope.
 
 | Layer | Where | Catches | Cost |
 |---|---|---|---|
-| Regex + Luhn | `redact.js` `PII_PATTERNS` | structured PII — 18 patterns, 15 types | microseconds |
+| Regex + Luhn | `redact.js` `PII_PATTERNS` | structured PII — 18 patterns, 14 types | microseconds |
 | Local NER | `bert-small-pii-detection`, int8 29MB, offscreen doc | names, addresses, ages — what no pattern can | ~110–190ms/step |
 | Field-name heuristic | `redact.js` `SENSITIVE_FIELD_RE` | password/OTP/CVV fields, by *name* not content | free |
 | Faces | `background.js` `detectFaces`, pico.js cascade 234KB | frontal faces | ~200ms/step |
@@ -78,7 +78,7 @@ unlike page PII it stays usable.
 that. `normalizeSpoken()` (redact.js) restores the written form (`at` / `at the rate` → `@`,
 `dot` → `.`, 4+ spoken digits → a number, `plus` before digits → `+`) on the spoken text
 only, before `toSecrets` runs. A small stop list keeps commands like "open the site at
-google dot com" intact. `test/voice.test.cjs` pins both directions (HANDOFF §21).
+google dot com" intact. `test/voice.test.cjs` pins both directions.
 
 ## 3. Where redaction is applied
 
@@ -163,7 +163,8 @@ total NER failure for the entire life of the project.
 ## 5b. Guard-only detectors (prompt text, not pages)
 
 `guard.js` runs `inspectPrompt` = `detectPiiInText` + `detectBusinessInText`. The second
-layer never runs on a page scan — see HANDOFF §18.2 for why that split exists.
+layer never runs on a page scan: on ordinary pages those rules would black out code samples
+and file names and blind the agent, whereas in a prompt the user typed they are precise.
 
 | Type | Matches | Treatment |
 |---|---|---|
@@ -179,21 +180,21 @@ signature for a placeholder destroys the prompt the person is trying to send.
 
 ## 6. Known limits
 
-Items marked **(backlog)** are from the 2026-09-25 audit and are listed with fixes in
-[memory.md](memory.md).
+Items marked **(open)** are known issues from the 2026-09-25 audit that are not fixed yet.
+(The redaction panels were 92% opaque in that audit; they are now solid.)
 
-- **Wrong-tab capture (backlog).** `captureVisibleTab()` captures the active tab of the
+- **Wrong-tab capture (open).** `captureVisibleTab()` captures the active tab of the
   current window, not necessarily the agent's tab; switching tabs mid-run sends another
   page's pixels with this page's rects.
-- **Partly overlapping hits are dropped, not merged (backlog).** The uncovered tail of the
+- **Partly overlapping hits are dropped, not merged (open).** The uncovered tail of the
   dropped span is left in clear.
-- **Scan and capture run in parallel (backlog)**, so a moving element (carousel, smooth
+- **Scan and capture run in parallel (open)**, so a moving element (carousel, smooth
   scroll) can drift out from under its box.
-- **Text nodes over 4000 characters are skipped entirely (backlog)** — not just from NER but
+- **Text nodes over 4000 characters are skipped entirely (open)** — not just from NER but
   from the regex layer too.
-- **The URL is sent with its query string and fragment (backlog)**; only regex PII in it is
+- **The URL is sent with its query string and fragment (open)**; only regex PII in it is
   tokenized, so a non-JWT reset or OAuth token goes out as-is.
-- **Detector gaps (backlog):** hyphenated Aadhaar, UPI ids, Stripe `sk_live_`, Google
+- **Detector gaps (open):** hyphenated Aadhaar, UPI ids, Stripe `sk_live_`, Google
   `AIza`, GitHub `ghp_`, US phones in parentheses, Indian passports, `autocomplete="cc-*"`
   fields.
 - **Small faces.** The detector's minimum is ~3% of the frame width (≈57px on a 1920px
@@ -219,3 +220,22 @@ Items marked **(backlog)** are from the 2026-09-25 audit and are listed with fix
   profile or tilted face is a known miss at any threshold.
 - **Unmapped model labels.** `FINANCIAL` and `US_LICENSE_PLATE` exist in the model but are
   in neither `NER_LABEL_MAP` nor the documented drop list — silently unused.
+
+## 7. Measured accuracy of the pattern layer
+
+`node test/pii-benchmark.cjs` runs `detectPiiInText` over 58 labelled synthetic samples — 42
+PII values across 14 types and 20 look-alike negatives (order numbers, ISBNs, tracking ids,
+pincodes, `Password: Required`, a card "ending 1111").
+
+| Measure | Result |
+|---|---|
+| Recall | 83.3% — 35 of 42 |
+| Precision | 97.2% — 1 false positive |
+| Speed | ~40 KB of text in about 3–5 ms |
+
+**Misses (7):** bracketed/landline phone numbers (2), hyphenated Aadhaar, Indian passport
+number, UPI id, Google `AIza…` key, GitHub `ghp_…` key. **False positive (1):** the first 12
+digits of a longer serial number read as Aadhaar — the known cost of having no Verhoeff check.
+The misses are kept in the set on purpose so the figure is not flattered. This covers the
+pattern layer only: names and addresses (NER) and faces (pico.js) are not measured here, and
+there is no labelled set for them yet.

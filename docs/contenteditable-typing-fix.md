@@ -153,7 +153,7 @@ expensive wrong-retry failure mode.
 **Generalizable lesson:** never verify a DOM write against a framework you
 don't control with a zero-delay read. If the framework might reconcile
 asynchronously, give it one adaptive settle window before trusting a
-negative result. See [rules.md](rules.md) "Error handling."
+negative result.
 
 ## File touched
 

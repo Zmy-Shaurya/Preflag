@@ -1,0 +1,245 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800}
+:root{--bg:#16171b;--panel:#1b1c21;--sunk:#121317;--ink:#e8e8eb;--hi:#f6f6f8;--muted:#999aa2;--faint:#72747c;--rule:rgba(255,255,255,.07);
+--mint:#5fd6a0;--rose:#cc6670;--sky:#72bce8;--amber:#e3ac52}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);font-family:Inter,sans-serif;color:var(--ink)}
+#stage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(90% 70% at 50% 110%,rgba(95,214,160,.10),transparent 60%),var(--bg)}
+#glow{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 100%,rgba(95,214,160,.16),transparent 70%);opacity:0}
+.abs{position:absolute}
+.mono{font-family:"JetBrains Mono",monospace}
+
+/* browser window */
+#win{position:absolute;left:340px;top:60px;width:1240px;height:720px;border-radius:14px;overflow:hidden;background:#f4f5f7;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);transform-origin:50% 50%}
+#chrome{height:48px;background:#e4e6ea;display:flex;align-items:center;padding:0 16px;gap:8px}
+#chrome i{width:12px;height:12px;border-radius:50%;background:#c5c8ce}
+#url{margin-left:18px;height:28px;width:520px;border-radius:14px;background:#f4f5f7;font:500 14px Inter;color:#5b6070;display:flex;align-items:center;padding-left:14px}
+#content{position:absolute;left:0;top:48px;width:1240px;height:672px;color:#1c1f26}
+#hdr{position:absolute;left:0;top:0;width:1240px;height:64px;background:#fff;border-bottom:1px solid #e2e4e9;display:flex;align-items:center;padding:0 40px;gap:36px;font:500 17px Inter;color:#5b6070}
+#hdr b{font:700 22px Inter;color:#14305f;margin-right:28px}
+#hdr .on{color:#14305f;font-weight:700;border-bottom:3px solid #2b5bd7;padding:20px 0 17px}
+#ttl{position:absolute;left:40px;top:80px;font:700 30px Inter;color:#14305f}
+.lab{position:absolute;font:600 14px Inter;color:#6b7080;letter-spacing:.02em}
+.fld{position:absolute;height:56px;border:1px solid #d3d6dd;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 16px;font:500 21px Inter;color:#1c1f26;white-space:nowrap}
+.bar{position:absolute;inset:-1px;border-radius:8px;background:#0b0c0e;display:flex;align-items:center;padding-left:16px;gap:10px;font:600 15px "JetBrains Mono";letter-spacing:.1em;color:#5fd6a0;white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(95,214,160,.5)}
+.bar:before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd6a0;box-shadow:0 0 10px #5fd6a0}
+.skel{position:absolute;height:14px;border-radius:7px;background:#e3e5ea}
+#btn{position:absolute;left:730px;top:350px;width:170px;height:56px;border-radius:8px;background:#2b5bd7;color:#fff;font:600 19px Inter;display:flex;align-items:center;justify-content:center}
+#sanit{position:absolute;left:0;top:0;height:672px;background:rgba(95,214,160,.07)}
+#line{position:absolute;top:-6px;height:684px;width:3px;margin-left:-1px;background:#5fd6a0;box-shadow:0 0 18px 3px rgba(95,214,160,.7)}
+#handle{position:absolute;top:310px;left:-17px;width:37px;height:37px;border-radius:50%;background:#5fd6a0;color:#0f1013;font:700 17px Inter;display:flex;align-items:center;justify-content:center}
+.chip{position:absolute;top:620px;font:600 13px "JetBrains Mono";letter-spacing:.14em;padding:5px 10px;border-radius:6px;white-space:nowrap}
+#chipL{background:#0b0c0e;color:#5fd6a0}
+#chipR{background:rgba(204,102,112,.16);color:#a8434e}
+
+/* text blocks */
+.big{position:absolute;left:0;width:1920px;text-align:center;font-weight:700;letter-spacing:-.02em;color:var(--hi)}
+#hook{position:absolute;inset:0}
+#scrim{position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,rgba(18,19,23,.78),rgba(18,19,23,.35))}
+#cap2,#cap3{font-size:78px;top:850px}
+.mint{color:var(--mint)}
+
+/* scene 3 */
+#s3,#s4{position:absolute;inset:0;opacity:0}
+.panel{position:absolute;background:var(--panel);border-radius:18px;box-shadow:inset 0 0 0 1px var(--rule),0 30px 70px rgba(0,0,0,.4)}
+.ph{position:absolute;left:32px;top:26px;font:600 15px "JetBrains Mono";letter-spacing:.16em;color:var(--faint)}
+.ph b{color:var(--mint);font-weight:600}
+#code{position:absolute;left:36px;top:76px;font:500 28px/1.55 "JetBrains Mono";white-space:pre;color:var(--ink)}
+.k{color:var(--sky)}.s{color:var(--ink)}.t{color:var(--mint)}.d{color:var(--faint)}
+.item{position:absolute;left:32px;right:32px;height:92px;border-radius:12px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule);padding:16px 22px}
+.item .a{font:600 25px "JetBrains Mono";color:var(--ink)}
+.item .b{margin-top:6px;font:500 17px Inter;color:var(--faint)}
+.item .a em{font-style:normal;color:var(--mint)}
+.card{position:absolute;top:170px;width:520px;height:310px;border-radius:20px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule),0 30px 70px rgba(0,0,0,.4);padding:40px 44px}
+.card .n{white-space:nowrap;font:700 112px/1.15 Inter;letter-spacing:-.04em;color:var(--hi)}
+.card .l{margin-top:26px;font:500 30px/1.3 Inter;color:var(--muted)}
+.card .l b{color:var(--mint);font-weight:600}
+#foot{position:absolute;left:120px;top:520px;font:500 20px "JetBrains Mono";color:var(--faint);letter-spacing:.02em}
+#logo{position:absolute;left:680px;top:640px;width:560px}
+#tag{top:775px;font-size:42px;font-weight:500;letter-spacing:-.01em;color:var(--body,#c3c4ca)}
+#black{position:absolute;inset:0;background:#16171b;opacity:0;pointer-events:none}
+</style></head>
+<body><div id="stage">
+<div id="glow"></div>
+
+<div id="win"><div id="chrome"><i></i><i></i><i></i><div id="url">northwind.example/home-loans/apply</div></div>
+ <div id="content">
+  <div id="hdr"><b>Northwind Bank</b><span>Accounts</span><span>Cards</span><span class="on">Home Loans</span><span>Support</span></div>
+  <div id="ttl">Home Loan Application</div>
+  <div id="btn">Continue</div>
+  <div id="sanit"></div>
+  <div id="line"><div id="handle">&#8596;</div></div>
+  <div class="chip" id="chipL">SANITIZED</div><div class="chip" id="chipR">RAW PAGE</div>
+ </div></div>
+
+<div id="hook">
+ <div id="scrim"></div>
+ <div class="big" id="h1" style="top:300px;font-size:96px;line-height:1.1">AI browser agents<br>screenshot your screen.</div>
+ <div class="big mint" id="h2" style="top:580px;font-size:96px">At every step.</div>
+</div>
+<div class="big" id="cap2">Redacted <span class="mint">on the device</span> first.</div>
+
+<div id="s3">
+ <div class="panel" style="left:120px;top:110px;width:1060px;height:690px">
+  <div class="ph"><b>&#9679;</b> WHAT THE CLOUD PLANNER SEES</div>
+  <div id="code"></div>
+ </div>
+ <div class="panel" style="left:1230px;top:110px;width:570px;height:690px">
+  <div class="ph"><b>&#9679;</b> STAYS IN THE BROWSER</div>
+  <div class="item" id="it1" style="top:96px"><div class="a">el_7 &rarr; <em>&lt;element&gt;</em></div><div class="b">id &rarr; element map</div></div>
+  <div class="item" id="it2" style="top:216px"><div class="a">EMAIL_1 &rarr; <em>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</em></div><div class="b">token &rarr; value map</div></div>
+  <div class="item" id="it3" style="top:336px"><div class="a">SECRET_&hellip; &rarr; <em>&bull;&bull;&bull;&bull;&bull;&bull;</em></div><div class="b">vault values, resolved after the reply</div></div>
+ </div>
+ <div class="big" id="cap3">Real values <span class="mint">never leave</span> the browser.</div>
+</div>
+
+<div id="s4">
+ <div class="card" id="c1" style="left:120px"><div class="n">97.2%</div><div class="l"><b>precision</b> on labelled PII samples</div></div>
+ <div class="card" id="c2" style="left:700px"><div class="n">83.3%</div><div class="l"><b>recall</b> on the same set, pattern layer only</div></div>
+ <div class="card" id="c3" style="left:1280px"><div class="n">~60 MB</div><div class="l">of <b>local models</b>. CPU and WASM, no GPU.</div></div>
+ <div id="foot">58 labelled synthetic samples &middot; node test/pii-benchmark.cjs</div>
+ <img id="logo" src="logo-white.png">
+ <div class="big" id="tag">Privacy Firewall &amp; Reasoning Loop for Browser Agents</div>
+</div>
+<div id="black"></div>
+</div>
+
+<script>
+const BEAT=60/109.96, B0=0.56, beat=k=>B0+k*BEAT;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const eo=p=>1-Math.pow(1-clamp(p),3);
+const eio=p=>{p=clamp(p);return p*p*(3-2*p)};
+const fade=(t,a,b)=>eio((t-a)/(b-a));
+const $=id=>document.getElementById(id);
+const CUES=[];            // {t,file,vol} — single source for the audio mix
+const cue=(t,file,vol)=>CUES.push({t:+t.toFixed(3),file,vol});
+
+/* ---------- scene 2 data ---------- */
+const PII=[
+ {k:'FACE',x:40,y:150,w:150,h:150,lab:'Photo',v:null,round:1},
+ {k:'NAME',x:230,y:150,w:240,h:56,lab:'Full name',v:'Aarav Mehta'},
+ {k:'EMAIL',x:330,y:250,w:370,h:56,lab:'Email',v:'aarav.mehta@example.com'},
+ {k:'CARD',x:510,y:150,w:350,h:56,lab:'Card number',v:'4111 1111 1111 1111'},
+ {k:'AADHAAR',x:740,y:250,w:290,h:56,lab:'Aadhaar',v:'2345 6789 0123'},
+ {k:'PASSWORD',x:900,y:150,w:300,h:56,lab:'Password',v:'••••••••••••'},
+];
+const C=$('content');
+const FACE_SVG=`<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#cfd8e8"/><path d="M20 100c0-24 14-34 30-34s30 10 30 34z" fill="#2b5bd7"/><circle cx="50" cy="44" r="21" fill="#e7b48f"/><path d="M28 42c0-18 12-26 24-26s20 8 20 24c-6-8-14-12-22-12s-16 5-22 14z" fill="#2a2320"/><circle cx="42" cy="46" r="2.4" fill="#2a2320"/><circle cx="58" cy="46" r="2.4" fill="#2a2320"/><path d="M43 55q7 5 14 0" stroke="#8a4b3a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+PII.forEach(p=>{
+ const l=document.createElement('div');l.className='lab';l.textContent=p.lab;l.style.cssText=`left:${p.x}px;top:${p.y-24}px`;C.appendChild(l);
+ const f=document.createElement('div');f.className='fld';f.style.cssText=`left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;`+(p.round?'padding:0;overflow:hidden;border-radius:12px':'');
+ f.innerHTML=p.round?FACE_SVG:p.v;
+ const b=document.createElement('div');b.className='bar';b.textContent=p.k;b.style.display='flex';
+ b.style.cssText+=p.round?';justify-content:center;padding:0;flex-direction:column;gap:12px;align-items:center':'';
+ if(p.round) b.style.borderRadius='12px';
+ b.insertAdjacentHTML('afterbegin','');
+ f.appendChild(b);C.appendChild(f);p.f=f;p.b=b;p.cx=p.x+p.w/2;
+});
+[['Loan amount',230,350,240,'₹ 45,00,000'],['Tenure',510,350,200,'20 years']].forEach(([lab,x,y,w,v])=>{
+ const l=document.createElement('div');l.className='lab';l.textContent=lab;l.style.cssText=`left:${x}px;top:${y-24}px`;C.appendChild(l);
+ const f=document.createElement('div');f.className='fld';f.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;f.textContent=v;C.appendChild(f);
+});
+[[40,470,520],[40,500,380],[40,530,450],[40,560,300]].forEach(([x,y,w])=>{const s=document.createElement('div');s.className='skel';s.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;C.appendChild(s)});
+
+const SW=[[4.38,-10],[4.92,115],[5.47,350],[6.01,510],[6.56,685],[7.10,870],[7.65,1050],[8.19,1260]];
+const lineX=t=>{if(t<=SW[0][0])return -30;for(let i=1;i<SW.length;i++)if(t<=SW[i][0]){const[a,xa]=SW[i-1],[b,xb]=SW[i];return xa+(xb-xa)*(t-a)/(b-a)}return 1260};
+// sfx: one soft drop as the line passes each field
+[1,2,3,4,5,6].forEach((i,n)=>{cue(SW[i][0]-0.14,['interface/drop_001.ogg','interface/drop_002.ogg','interface/drop_003.ogg'][n%3],0.55)});
+cue(2.19,'impact/impactSoft_medium_000.ogg',0.6);
+cue(4.38,'interface/select_008.ogg',0.5);
+
+/* ---------- scene 3 code ---------- */
+const CODE=[
+ [['POST /step','d']],
+ [['{','s']],
+ [['  "task"','k'],[': ','s'],['"open Home Loans"','s'],[',','s']],
+ [['  "elements"','k'],[': [','s']],
+ [['    { ','s'],['"id"','k'],[': ','s'],['"el_7"','t'],[', ','s'],['"label"','k'],[': ','s'],['"EMAIL_1"','t'],[' },','s']],
+ [['    { ','s'],['"id"','k'],[': ','s'],['"el_9"','t'],[', ','s'],['"redacted"','k'],[': true,','s']],
+ [['      ','s'],['"kind"','k'],[': ','s'],['"[SYNTHETIC_PASSWORD]"','t'],[' }','s']],
+ [['  ],','s']],
+ [['  "screenshot_b64"','k'],[': ','s'],['"<redacted 768px JPEG>"','t']],
+ [['}','s']],
+ [['','s']],
+ [['← { "action": { "type": "click", "target_id": "el_3" } }','t']],
+];
+const CPS=150; let ts=10.92; const LSTART=[];
+CODE.forEach((l,i)=>{ if(i===11){ts=13.66} LSTART.push(ts); const n=l.reduce((a,s)=>a+s[0].length,0); ts+=n/CPS+0.06; });
+CODE.forEach((l,i)=>{ if(i<10&&l[0][0].trim()) cue(LSTART[i]-0.02,'KEY',0.32) });
+cue(13.66,'interface/select_008.ogg',0.5);
+cue(11.47,'interface/drop_001.ogg',0.5);cue(12.01,'interface/drop_002.ogg',0.5);cue(12.56,'interface/drop_003.ogg',0.5);
+const codeEl=$('code');
+const lineEls=CODE.map(l=>{const d=document.createElement('div');d.style.minHeight='43px';codeEl.appendChild(d);return d});
+
+/* ---------- scene 4 cues ---------- */
+const CT=[16.38,17.47,18.56];
+CT.forEach((t,i)=>cue(t-0.05,'casino/card-place-'+(i+1)+'.ogg',0.6));
+cue(19.66,'impact/impactBell_heavy_000.ogg',0.55);
+const END=21.84;
+
+/* ---------- render: every frame is a pure function of t ---------- */
+const rise=(el,t,a,d=0.5,px=26)=>{const p=eo((t-a)/d);el.style.opacity=p;el.style.transform=`translateY(${(1-p)*px}px)`};
+function render(t){
+ // breathing glow, locked to the beat grid
+ $('glow').style.opacity=0.55+0.25*Math.cos(2*Math.PI*(t-B0)/BEAT)*fade(t,0,1)*(1-fade(t,21,END));
+
+ // hook + page (scenes 1-2)
+ const win=$('win');
+ const pageOp=1-fade(t,10.05,10.37);
+ win.style.opacity=pageOp; win.style.display=pageOp<=0?'none':'block';
+ const blur=16*(1-fade(t,3.82,4.38));
+ win.style.filter=`blur(${blur}px) brightness(${0.55+0.45*fade(t,3.82,4.38)})`;
+ win.style.transform=`scale(${1+0.02*clamp(t/10)})`;
+ $('hook').style.display=t<4.5?'block':'none';
+ const hk=1-fade(t,3.82,4.3);
+ $('scrim').style.opacity=hk;
+ rise($('h1'),t,0.3); $('h2').style.opacity=0; rise($('h2'),t,2.19,0.45);
+ $('h1').style.opacity*=hk; $('h2').style.opacity*=hk;
+
+ // sweep
+ const lx=lineX(t), sw=fade(t,4.2,4.4)*(1-fade(t,8.05,8.3));
+ $('line').style.left=lx+'px'; $('line').style.opacity=sw;
+ $('sanit').style.width=clamp(lx,0,1240)+'px'; $('sanit').style.opacity=t>4.38?1:0;
+ const cl=$('chipL'),cr=$('chipR');
+ cl.style.opacity=cr.style.opacity=sw;
+ cl.style.left=(lx-18-cl.offsetWidth)+'px'; cr.style.left=(lx+18)+'px';
+ PII.forEach(p=>{
+  const w=clamp((lx-p.x)/p.w);          // bar wipes exactly under the line
+  p.b.style.clipPath=`inset(0 ${(1-w)*100}% 0 0)`;
+  const exposed=clamp((t-3.9)/0.5)*(1-w);
+  p.f.style.borderColor=w>0?'#5fd6a0':`rgba(204,102,112,${exposed})`;
+  p.f.style.boxShadow=exposed>0&&w<=0?`0 0 0 3px rgba(204,102,112,${0.18*exposed})`:'none';
+ });
+ const done=fade(t,8.19,8.9);
+ win.style.boxShadow=`0 30px 80px rgba(0,0,0,.55),0 0 0 ${1+2*done}px rgba(95,214,160,${0.08+0.7*done}),0 0 ${70*done}px rgba(95,214,160,${0.25*done})`;
+ rise($('cap2'),t,7.65,0.5); $('cap2').style.opacity*=1-fade(t,10.0,10.3);
+
+ // scene 3
+ const s3=fade(t,10.37,10.7)*(1-fade(t,15.5,15.84));
+ $('s3').style.opacity=s3; $('s3').style.display=s3<=0?'none':'block';
+ CODE.forEach((l,i)=>{
+  const total=l.reduce((a,s)=>a+s[0].length,0);
+  let n=Math.floor(clamp((t-LSTART[i])*CPS,0,total)); if(i===11&&t>=LSTART[i]) n=Math.floor(clamp((t-LSTART[i])/0.35,0,1)*total);
+  let html='';for(const[s,c] of l){const part=s.slice(0,n);n-=part.length;if(part)html+=`<span class="${c}">${part.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`}
+  lineEls[i].innerHTML=html;
+ });
+ [[ 'it1',11.47],['it2',12.01],['it3',12.56]].forEach(([id,a])=>rise($(id),t,a,0.45,18));
+ rise($('cap3'),t,12.56,0.5); $('cap3').style.opacity*=1;
+
+ // scene 4
+ const s4=fade(t,15.84,16.2)*(1-fade(t,21.5,END));
+ $('s4').style.opacity=s4; $('s4').style.display=s4<=0?'none':'block';
+ ['c1','c2','c3'].forEach((id,i)=>rise($(id),t,CT[i],0.5,30));
+ rise($('foot'),t,CT[0]+0.2,0.5,10);
+ const lg=eo((t-19.66)/0.6); $('logo').style.opacity=lg; $('logo').style.transform=`translateY(${(1-lg)*22}px)`;
+ rise($('tag'),t,19.9,0.6,18);
+ $('black').style.opacity=fade(t,21.5,END)*0.0;
+}
+window.RENDER=render; window.END=END;
+document.fonts.load('700 40px Inter').then(()=>document.fonts.load('500 20px "JetBrains Mono"')).then(()=>document.fonts.ready).then(()=>{
+ const im=$('logo'); return im.decode? im.decode(): null;
+}).then(()=>{render(0);window.READY=true});
+</script></body></html>

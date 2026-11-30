@@ -13,3 +13,6 @@ extension/models/
 
 # AI working notes (not part of the submission)
 memory/
+
+# loads memory/CLAUDE.md into Claude Code sessions
+CLAUDE.local.md

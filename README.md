@@ -8,10 +8,18 @@
   <em>SIH 2026, PS 26171 — On-device visual/DOM perception + local PII redaction + server-side VLM reasoning loop.</em>
 </p>
 
-See [docs/redaction.md](docs/redaction.md) for the privacy pipeline,
-[docs/automation/agent.md](docs/automation/agent.md) for the loop that drives the page and
-[docs/design.md](docs/design.md) for the UI. `HANDOFF.md` carries the full design rationale
-and the incident history.
+**The problem.** AI browser agents work by screenshotting your screen and sending it to a cloud
+model at every step, so names, card numbers, Aadhaar, passwords and faces leave the device. The
+same happens when people paste PANs and API keys into AI chats. PREFLAG is a Chrome extension
+that runs the agent loop itself and **redacts personal data on the device first**: the cloud
+planner only ever sees a redacted screenshot and a list of elements with synthetic ids, and real
+values are filled in locally.
+
+Docs: [docs/architecture.md](docs/architecture.md) (app flow, files, stack) ·
+[docs/redaction.md](docs/redaction.md) (privacy pipeline) ·
+[docs/automation/agent.md](docs/automation/agent.md) (step loop, executor, stop rules) ·
+[docs/design.md](docs/design.md) (UI) · [docs/PRD.md](docs/PRD.md) ·
+[docs/Phases.md](docs/Phases.md) (what is built, what is next).
 
 ## What runs where
 
@@ -21,7 +29,7 @@ extension/  Manifest V3 extension (the privacy boundary)
                       and normalizeSpoken() for voice input (unit-tested)
   src/content.js      DOM scan, element-id assignment, screenshot blackout rects, action executor
   src/guard.js        prompt guard on AI chat sites: holds a send whose text has PII and
-                      shows what it found, by category, value masked (HANDOFF §17, §18.3)
+                      shows what it found, by category, value masked
   src/offscreen.js    local models, one instance for all tabs: the NER model for the page
                       scan and the Moonshine-tiny speech model for voice input
   src/background.js   the loop: scan → capture → redact image → POST /step → execute → settle;
@@ -48,7 +56,8 @@ server/     FastAPI, one real endpoint
   main.py    POST /step, GET /health (reports the live model), permissive CORS for local demo
 
 test/       node --test suites for the redaction core, voice normalisation and the face
-            cascade; guard-harness.html — serve the repo (`python -m http.server`) and open
+            cascade (40 tests); pii-benchmark.cjs — labelled recall/precision run;
+            guard-harness.html — serve the repo (`python -m http.server`) and open
             /test/guard-harness.html in Chrome
 ```
 
@@ -101,20 +110,64 @@ form so the vault catches them.
 **Tests**
 
 ```bash
-node --test "test/**/*.test.cjs"
+node --test "test/**/*.test.cjs"     # 40 unit tests: redaction core, voice, face cascade
+node test/pii-benchmark.cjs          # recall / precision of the pattern layer (see below)
 ```
+
+## API
+
+The server is stateless and has two endpoints (`server/main.py`, wire types in `server/schema.py`).
+
+`GET /health` → `{"ok": true, "model": "<model currently in use>"}`
+
+`POST /step` — one planner turn. Request (only these fields can cross the wire):
+
+```json
+{
+  "task": "open Home Loans",            "context": "standing instructions, PII swapped for SECRET_<key>",
+  "url": "tokenized", "title": "tokenized",
+  "elements": [{"id": "el_7", "tag": "button", "label": "EMAIL_1", "redacted": false, "kind": null}],
+  "screenshot_b64": "<redacted 768px JPEG>", "screenshot_media_type": "image/jpeg",
+  "history": [{"action": {"type": "click", "target_id": "el_3"}, "result": {"ok": true}, "reasoning": "..."}],
+  "secret_keys": ["email_1"],
+  "api_key": "optional per-request Gemini key", "model": "optional model override"
+}
+```
+
+Response: `{"reasoning": "...", "action": {"type": "click|type|scroll|select", "target_id": "el_7", "value": null}, "done": false, "summary": null}`.
+The model can only name an `el_N` id it was given; `SECRET_…` and token values in `value` are
+resolved in the browser after the reply. Unrecoverable planner errors come back as
+`done: true` with a summary, not as a 500.
+
+## Measured results
+
+From `node test/pii-benchmark.cjs` — 58 labelled synthetic samples (42 PII values across 14
+pattern types, 20 look-alike negatives such as order numbers, ISBNs and `Password: Required`),
+run against the **pattern layer** only (names and addresses come from the NER model and are not
+in this number):
+
+| Measure | Result |
+|---|---|
+| Recall | **83.3%** (35 of 42) |
+| Precision | **97.2%** (1 false positive: a serial number read as Aadhaar) |
+| Scan speed | ~40 KB of page text in about 3–5 ms on a laptop CPU |
+| Local models on disk | ~60 MB: NER 29 MB, voice 31 MB, face cascade 234 KB (CPU/WASM, no GPU) |
+
+The 7 misses are formats we do not detect yet: bracketed/landline phones, hyphenated Aadhaar,
+Indian passport numbers, UPI ids, and Google/GitHub keys. They are in the set on purpose.
+Per-step latency and payload size are recorded for every run in the inspector's Telemetry view.
 
 ## How it maps to the scoring rubric
 
 | Metric (weight) | Where |
 |---|---|
-| PII detection recall/precision (20%) | `redact.js` regex+Luhn for structured PII incl. Indian IDs and API keys/secrets (HANDOFF §16), `nerToHits`/`mergeHits` for the model layer; `content.js` `fieldSensitivity` |
+| PII detection recall/precision (20%) | `redact.js` regex+Luhn for structured PII incl. Indian IDs and API keys/secrets, `nerToHits`/`mergeHits` for the model layer; `content.js` `fieldSensitivity`; 83.3% recall / 97.2% precision on the pattern-layer benchmark |
 | Redaction precision (20%) | `content.js` blackout rects (inputs + DOM text ranges) + pico.js face boxes, kind-labelled compositing in `background.js` |
 | Visual context extraction (25%) | `content.js` `scan()` element model + redacted screenshot to `vlm.py` |
 | Client resource use (20%) | int8 29MB NER model + 234KB pico.js face cascade (no wasm), both lazy; screenshot downscaled to 768px JPEG for upload, faces detected at 1280px with a size floor tied to frame width; Moonshine-tiny (~32MB) only for voice, on the same runtime |
 | End-to-end latency (15%) | `MutationObserver` settle instead of fixed sleeps; single POST per step; per-phase timings in the inspector's Telemetry view; the inspector's high-res preview renders off the critical path |
 
-## Deliberately stubbed / deferred (see HANDOFF.md §7, §14)
+## Known limits and deferred work (roadmap: [docs/Phases.md](docs/Phases.md))
 
 - **Face detection** — done: `background.js` `detectFaces()` runs pico.js (frontal
   faces, ~5ms/step, no wasm) and the boxes redact through the same path as text PII.
@@ -135,6 +188,14 @@ node --test "test/**/*.test.cjs"
   `stale_element`; a page that navigates mid-step is waited for and re-attached.
 - **Transport** — plain POST per step. WebSocket + diff-based context is the upgrade.
 - **Offline VLM** — demo uses Gemini; Qwen2-VL/CogAgent swap-in is a `vlm.py` change.
-- **Known open issues** — the 2026-09-25 audit backlog (redaction box opacity, capture of
-  the wrong tab, overlapping-hit merging, prompt-injected vault use, and more) is tracked
-  in docs/memory.md and not yet fixed.
+- **Known open issues** — capture of the wrong tab if the user switches tabs mid-run, a hit
+  that only partly overlaps another is dropped instead of merged, long text nodes (>4000
+  chars) are skipped, a page could try to trick the agent into typing a vault value, vault text
+  is stored on-device but not encrypted, and the server allows any CORS origin with no auth
+  (local demo). Details in [docs/redaction.md](docs/redaction.md) and
+  [docs/automation/agent.md](docs/automation/agent.md).
+- **Visual perception** — on-device vision today is face detection plus DOM-to-pixel redaction
+  geometry. A lightweight UI-element detector for canvas/image-only content is the next step.
+- **Roadmap** — (1) a small ONNX UI-element vision model; (2) a swappable on-premise open
+  vision-language planner behind the same `/step` API for air-gapped use; (3) bind vault values
+  to the site they belong to; (4) the detector gaps above, re-measured with the benchmark.
