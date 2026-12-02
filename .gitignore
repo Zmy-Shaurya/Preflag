@@ -2,10 +2,35 @@ node_modules/
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
 .venv/
 venv/
 dist/
 .DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# editors / local tool settings
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# packed extension: the .pem is the extension's private signing key
+*.pem
+*.crx
+*.zip
+
+# stray patch dumps
+diff.txt
+*.patch
+
+# launch-video build junk: Chrome profile from capture.cjs + intermediate renders
+brag-output/work/profile/
+brag-output/work/**/*.wav
+brag-output/work/*silent.mp4
+brag-output/work/stills/
 
 # fetched by scripts/fetch-model.mjs
 extension/vendor/
